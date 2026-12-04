@@ -2,11 +2,12 @@ import React from "react";
 import "../assets/styles/Chat.css";
 import { formatMessageTime } from "../utils/time";
 
-const Chat = ({ chat, active, onSelect, online }) => {
+const Chat = ({ chat, active, onSelect, online, enterDelay = 0 }) => {
   return (
     <button
       type="button"
       className={`chat ${active ? "clicked" : ""}`}
+      style={{ animationDelay: `${enterDelay}ms` }}
       onClick={() => onSelect(chat.chatId)}
     >
       <span className="avatar-wrap">

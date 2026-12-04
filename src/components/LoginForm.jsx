@@ -19,6 +19,7 @@ const LoginForm = ({ setIsRegPage, setIsResetPasswordPage }) => {
 
   return (
     <div className="beginner-form">
+      <div className="auth-rise">
       <h2>Вход</h2>
       <p className="auth-lead">Локальный мессенджер. Демо: demo / demo1234</p>
       <form onSubmit={handleSubmit}>
@@ -43,6 +44,7 @@ const LoginForm = ({ setIsRegPage, setIsResetPasswordPage }) => {
       <div className="underForm">
         <h5 onClick={() => setIsRegPage(true)}>Регистрация</h5>
         <h5 onClick={() => setIsResetPasswordPage(true)}>Забыли пароль?</h5>
+      </div>
       </div>
     </div>
   );

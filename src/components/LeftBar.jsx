@@ -91,14 +91,20 @@ const LeftBar = ({
 
       <div className="top-block">
         <div className="top-row">
-        <img
-          alt=""
-          src={iconUrl || require("../assets/images/images.png")}
-          className="current-user-icon"
+        <button
+          type="button"
+          className="avatar-halo"
+          aria-label="Профиль"
           onClick={() => {
             setIsOverlayOnn((prevState) => !prevState);
           }}
-        ></img>
+        >
+          <img
+            alt=""
+            src={iconUrl || require("../assets/images/images.png")}
+            className="current-user-icon"
+          />
+        </button>
 
         <input
           value={inputChatname}
@@ -121,19 +127,29 @@ const LeftBar = ({
       </div>
 
       <div className="chats" ref={chatsContainerRef}>
+        {loadingChats && chats.length === 0
+          ? Array.from({ length: 6 }, (_, index) => (
+              <div
+                key={index}
+                className="chat-skeleton"
+                style={{ animationDelay: `${index * 120}ms` }}
+              />
+            ))
+          : null}
         {chats
           .filter((el) =>
             el.otherUserLogin
               .toLowerCase()
               .includes(inputChatname.toLowerCase())
           )
-          .map((el) => (
+          .map((el, index) => (
             <Chat
               active={el.chatId === activeChatId}
               onSelect={onSelectChat}
               key={el.chatId}
               chat={el}
               online={Boolean(presence[el.otherUserId])}
+              enterDelay={Math.min(index, 10) * 48}
             />
           ))}
       </div>

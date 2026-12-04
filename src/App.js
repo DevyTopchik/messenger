@@ -6,6 +6,7 @@ import LoginForm from "./components/LoginForm";
 import Main from "./components/Main";
 import RegistrationForm from "./components/RegistrationForm";
 import ResetPasswordForm from "./components/ResetPasswordForm";
+import MotionField from "./components/MotionField";
 import { SessionProvider, useSession } from "./session/SessionContext";
 
 function AppShell() {
@@ -29,7 +30,7 @@ function AppShell() {
   return (
     <div className="App">
       <SwitchTransition mode="out-in">
-        <CSSTransition key={screen} timeout={300} classNames="fade" nodeRef={nodeRef}>
+        <CSSTransition key={screen} timeout={520} classNames="fade" nodeRef={nodeRef}>
           <div ref={nodeRef}>
             {screen === "register" ? (
               <RegistrationForm setIsRegPage={setIsRegPage} />
@@ -51,6 +52,7 @@ function AppShell() {
 function App() {
   return (
     <SessionProvider>
+      <MotionField />
       <AppShell />
     </SessionProvider>
   );
