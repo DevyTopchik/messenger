@@ -18,3 +18,26 @@
   background: var(--accent);
   border-radius: 99px;
 }
+
+.day-chip {
+  align-self: center;
+  margin: 10px 0 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  color: var(--fg);
+  font-size: 12px;
+}
+
+.jump-latest {
+  position: sticky;
+  bottom: 8px;
+  align-self: flex-end;
+  margin-right: 8px;
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: var(--shadow);
+}

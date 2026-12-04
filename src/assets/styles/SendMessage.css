@@ -1,10 +1,46 @@
 @import url("./colors.css");
 
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 12px 12px;
+  min-width: 0;
+}
+
+.reply-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: var(--row);
+  color: var(--ink);
+  border-left: 3px solid var(--accent);
+}
+
+.reply-banner span {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.reply-banner button {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1;
+}
+
 .send-message {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 8px 12px 12px;
+  margin: 0;
   padding: 6px 6px 6px 14px;
   border-radius: 999px;
 }

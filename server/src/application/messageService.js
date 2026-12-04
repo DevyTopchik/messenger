@@ -20,6 +20,7 @@ const text = z
 const sendSchema = z.object({
   chatId: z.coerce.number().int().positive("Не указан чат"),
   message: text,
+  replyToMessageId: z.coerce.number().int().positive().nullable().optional(),
 });
 
 const editSchema = z.object({
@@ -29,6 +30,13 @@ const editSchema = z.object({
 
 const deleteSchema = z.object({
   id: z.coerce.number().int().positive("Не указано сообщение"),
+});
+
+const REACTIONS = ["❤️", "👍", "😂", "🔥", "👀"];
+
+const reactSchema = z.object({
+  messageId: z.coerce.number().int().positive("Не указано сообщение"),
+  emoji: z.enum(REACTIONS),
 });
 
 function fanout(memberIds, destination, payloadFor) {
@@ -55,32 +63,48 @@ export function createMessageService({ chats, messages, config }) {
     return message;
   }
 
+  function present(message, viewerId) {
+    const reactions = messages.reactionsFor([message.id], viewerId).get(message.id) || [];
+    return toMessageDto(message, viewerId, reactions);
+  }
+
   function list(userId, input) {
     const data = parse(listSchema, input);
     requireMember(data.chatId, userId);
     const limit = config.pageSize;
-    return messages
-      .listPage({
-        chatId: data.chatId,
-        limit,
-        offset: (data.number - 1) * limit,
-      })
-      .map((message) => toMessageDto(message, userId));
+    const page = messages.listPage({
+      chatId: data.chatId,
+      limit,
+      offset: (data.number - 1) * limit,
+    });
+    const reactions = messages.reactionsFor(
+      page.map((message) => message.id),
+      userId
+    );
+    return page.map((message) => toMessageDto(message, userId, reactions.get(message.id)));
   }
 
   function send(userId, input) {
     const data = parse(sendSchema, input);
     const memberIds = requireMember(data.chatId, userId);
+    let replyToMessageId = data.replyToMessageId || null;
+    if (replyToMessageId) {
+      const quoted = requireMessage(replyToMessageId);
+      if (quoted.chatId !== data.chatId) {
+        throw new AppError(400, "BAD_REPLY", "Ответить можно только на сообщение этого чата");
+      }
+    }
     const message = messages.insert({
       chatId: data.chatId,
       senderId: userId,
       body: data.message,
       createdAt: new Date().toISOString(),
+      replyToMessageId,
     });
 
     return {
       deliveries: fanout(memberIds, "/user/queue/private", (memberId) =>
-        toMessageDto(message, memberId)
+        present(message, memberId)
       ),
     };
   }
@@ -96,7 +120,7 @@ export function createMessageService({ chats, messages, config }) {
     const message = messages.edit(current.id, data.message, new Date().toISOString());
     return {
       deliveries: fanout(memberIds, "/user/queue/message-edited", (memberId) =>
-        toMessageDto(message, memberId)
+        present(message, memberId)
       ),
     };
   }
@@ -116,12 +140,27 @@ export function createMessageService({ chats, messages, config }) {
     };
   }
 
+  function react(userId, input) {
+    const data = parse(reactSchema, input);
+    const current = requireMessage(data.messageId);
+    const memberIds = requireMember(current.chatId, userId);
+    messages.toggleReaction(current.id, userId, data.emoji);
+    return {
+      deliveries: fanout(memberIds, "/user/queue/reaction", (memberId) => ({
+        messageId: current.id,
+        chatId: current.chatId,
+        reactions: messages.reactionsFor([current.id], memberId).get(current.id),
+      })),
+    };
+  }
+
   function handleCommand(userId, destination, body) {
     if (destination === "/app/addNewMessage") return send(userId, body);
     if (destination === "/app/editMessage") return edit(userId, body);
     if (destination === "/app/deleteMessage") return remove(userId, body);
+    if (destination === "/app/react") return react(userId, body);
     throw new AppError(404, "UNKNOWN_DESTINATION", "Неизвестный адрес");
   }
 
-  return { list, send, edit, remove, handleCommand };
+  return { list, send, edit, remove, react, handleCommand };
 }

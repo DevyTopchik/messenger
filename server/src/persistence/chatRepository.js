@@ -11,6 +11,7 @@ function mapChatRow(row) {
     lastMessage: row.last_message,
     lastMessageAt: row.last_message_at,
     unreadCount: Number(row.unread_count || 0),
+    peerLastReadMessageId: Number(row.peer_last_read_message_id || 0),
   };
 }
 
@@ -57,6 +58,7 @@ export function createChatRepository(db) {
           AND m.sender_id != me.user_id
           AND m.id > COALESCE(me.last_read_message_id, 0)
       ) AS unread_count,
+      COALESCE(them.last_read_message_id, 0) AS peer_last_read_message_id,
       COALESCE(
         (
           SELECT m.created_at
@@ -83,6 +85,11 @@ export function createChatRepository(db) {
     JOIN chat_members them ON them.chat_id = c.id AND them.user_id != me.user_id
     JOIN users u ON u.id = them.user_id
     WHERE me.user_id = ?
+  `);
+  const readCursor = db.prepare(`
+    SELECT last_read_message_id
+    FROM chat_members
+    WHERE chat_id = ? AND user_id = ?
   `);
   const markRead = db.prepare(`
     UPDATE chat_members
@@ -140,6 +147,8 @@ export function createChatRepository(db) {
 
     markRead(userId, chatId) {
       markRead.run(chatId, chatId, userId);
+      const row = readCursor.get(chatId, userId);
+      return Number(row?.last_read_message_id || 0);
     },
 
     search({ userId, chatName, limit, offset }) {

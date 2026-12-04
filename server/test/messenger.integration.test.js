@@ -243,6 +243,8 @@ test("auth, direct chats and STOMP deliveries", async (t) => {
   const kateDeleted = track(kateSocket, "/user/queue/message-deleted");
   const bobPresence = track(bobSocket, "/user/queue/presence");
   const kateTyping = track(kateSocket, "/user/queue/typing");
+  const bobRead = track(bobSocket, "/user/queue/read");
+  const kateReaction = track(kateSocket, "/user/queue/reaction");
   await Promise.all([
     bobPrivate.ready,
     katePrivate.ready,
@@ -252,6 +254,8 @@ test("auth, direct chats and STOMP deliveries", async (t) => {
     kateDeleted.ready,
     bobPresence.ready,
     kateTyping.ready,
+    bobRead.ready,
+    kateReaction.ready,
   ]);
 
   bobSocket.publish({ destination: "/app/sync", body: "{}" });
@@ -281,6 +285,8 @@ test("auth, direct chats and STOMP deliveries", async (t) => {
   assert.equal(katePrivate.events[0].isFrom, false);
   assert.equal(katePrivate.events[0].message, "Привет, Kate");
   assert.equal(katePrivate.events[0].chatId, chatId);
+  assert.equal(katePrivate.events[0].reply, null);
+  assert.deepEqual(katePrivate.events[0].reactions, []);
 
   const kateInbox = await api("/api/chat/search", {
     method: "POST",
@@ -295,12 +301,22 @@ test("auth, direct chats and STOMP deliveries", async (t) => {
     body: { chatId },
   });
   assert.equal(read.status, 200);
+  await waitUntil(() => bobRead.events.length === 1, "read receipt");
+  assert.equal(bobRead.events[0].chatId, chatId);
+  assert.equal(bobRead.events[0].userId, kate.data.id);
+  assert.equal(bobRead.events[0].lastReadMessageId, katePrivate.events[0].id);
   const kateRead = await api("/api/chat/search", {
     method: "POST",
     token: kateSession.data.accessToken,
     body: { page: 1, chatName: "" },
   });
   assert.equal(kateRead.data.chats[0].unreadCount, 0);
+  const bobInbox = await api("/api/chat/search", {
+    method: "POST",
+    token: bobSession.data.accessToken,
+    body: { page: 1, chatName: "" },
+  });
+  assert.equal(bobInbox.data.chats[0].peerLastReadMessageId, katePrivate.events[0].id);
 
   const history = await api("/api/message/getMessage", {
     method: "POST",
@@ -350,6 +366,30 @@ test("auth, direct chats and STOMP deliveries", async (t) => {
     body: { chatId, number: 1 },
   });
   assert.deepEqual(empty.data, []);
+
+  bobSocket.publish({
+    destination: "/app/addNewMessage",
+    body: JSON.stringify({ chatId, message: "ещё раз" }),
+  });
+  await waitUntil(() => katePrivate.events.length === 2, "second message");
+  const freshId = katePrivate.events[1].id;
+  bobSocket.publish({
+    destination: "/app/addNewMessage",
+    body: JSON.stringify({ chatId, message: "это ответ", replyToMessageId: freshId }),
+  });
+  await waitUntil(() => katePrivate.events.length === 3, "reply");
+  assert.equal(katePrivate.events[2].reply.id, freshId);
+  assert.equal(katePrivate.events[2].reply.message, "ещё раз");
+
+  bobSocket.publish({
+    destination: "/app/react",
+    body: JSON.stringify({ messageId: freshId, emoji: "❤️" }),
+  });
+  await waitUntil(() => kateReaction.events.length === 1, "reaction");
+  assert.equal(kateReaction.events[0].messageId, freshId);
+  assert.equal(kateReaction.events[0].reactions[0].emoji, "❤️");
+  assert.equal(kateReaction.events[0].reactions[0].count, 1);
+  assert.equal(kateReaction.events[0].reactions[0].mine, false);
 
   const renamed = await api("/api/user/renameLogin", {
     method: "POST",

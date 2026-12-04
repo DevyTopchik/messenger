@@ -10,6 +10,10 @@ const migrations = [
     version: 2,
     sql: fs.readFileSync(new URL("./migrations/002_read_cursor.sql", import.meta.url), "utf8"),
   },
+  {
+    version: 3,
+    sql: fs.readFileSync(new URL("./migrations/003_replies_and_reactions.sql", import.meta.url), "utf8"),
+  },
 ];
 
 export function migrate(db) {

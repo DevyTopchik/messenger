@@ -74,9 +74,19 @@ const Main = () => {
     const offPrivate = webSocketService.on("private", (message) => {
       setChats((prev) => placeChat(prev, message, activeChatIdRef.current));
     });
+    const offRead = webSocketService.on("read", (event) => {
+      setChats((prev) =>
+        prev.map((chat) =>
+          chat.chatId === event.chatId
+            ? { ...chat, peerLastReadMessageId: event.lastReadMessageId }
+            : chat
+        )
+      );
+    });
     return () => {
       offPresence();
       offPrivate();
+      offRead();
       webSocketService.disconnect();
     };
   }, [token]);

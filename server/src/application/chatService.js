@@ -35,6 +35,7 @@ function toChat(config, row) {
     lastMessage: row.lastMessage ?? null,
     lastMessageAt: row.lastMessageAt ?? null,
     unreadCount: row.unreadCount ?? 0,
+    peerLastReadMessageId: row.peerLastReadMessageId ?? 0,
   };
 }
 
@@ -74,6 +75,7 @@ export function createChatService({ users, chats, config }) {
         lastMessage: null,
         lastMessageAt: null,
         unreadCount: 0,
+        peerLastReadMessageId: 0,
       };
     },
 
@@ -84,8 +86,18 @@ export function createChatService({ users, chats, config }) {
     markRead(userId, input) {
       const data = parse(readSchema, input);
       this.assertMember(data.chatId, userId);
-      chats.markRead(userId, data.chatId);
-      return { ok: true };
+      const lastReadMessageId = chats.markRead(userId, data.chatId);
+      const others = chats.memberIds(data.chatId).filter((memberId) => memberId !== userId);
+      return {
+        ok: true,
+        chatId: data.chatId,
+        lastReadMessageId,
+        deliveries: others.map((memberId) => ({
+          userId: memberId,
+          destination: "/user/queue/read",
+          payload: { chatId: data.chatId, userId, lastReadMessageId },
+        })),
+      };
     },
 
     assertMember(chatId, userId) {

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import "../assets/styles/Messages.css";
 import Message from "./Message";
+import { formatDayLabel } from "../utils/time";
 import { webSocketService } from "../api/wsservice";
 
 const Messages = ({
@@ -19,11 +20,14 @@ const Messages = ({
   loadingMess,
   isSent,
   typing,
+  peerRead,
+  onReply,
 }) => {
   const [editIndex, setEditIndex] = useState(-1);
   const messagesEndRef = useRef(null);
   const messContainerRef = useRef(null);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [awayFromBottom, setAwayFromBottom] = useState(false);
 
   const deleteMessFunction = () => {
     selectedMessagesIds.forEach((selectedMsg) => {
@@ -55,6 +59,8 @@ const Messages = ({
         container.scrollTop =
           container.scrollHeight - container.clientHeight * messPage;
       }
+      const distance = container.scrollHeight - container.scrollTop - container.clientHeight;
+      setAwayFromBottom(distance > 120);
     };
 
     container.addEventListener("scroll", handleScroll);
@@ -94,27 +100,44 @@ const Messages = ({
 
   return (
     <div className="messages" ref={messContainerRef}>
-      {messages.map((el, index) => (
-        <Message
-          isDeleteMode={isDeleteMode}
-          isEditMode={isEditMode}
-          key={el.id ?? index}
-          id={el.id}
-          message={el}
-          editIndex={editIndex}
-          setEditIndex={setEditIndex}
-          setIsEditMode={setIsEditMode}
-          setSelectedMessagesIds={setSelectedMessagesIds}
-          selectedMessagesIds={selectedMessagesIds}
-          chat={chat}
-        />
-      ))}
+      {messages.map((el, index) => {
+        const label = formatDayLabel(el.createdAt || el.time);
+        const previous = index > 0 ? formatDayLabel(messages[index - 1].createdAt || messages[index - 1].time) : "";
+        return (
+          <React.Fragment key={el.id ?? index}>
+            {label && label !== previous ? <div className="day-chip">{label}</div> : null}
+            <Message
+              isDeleteMode={isDeleteMode}
+              isEditMode={isEditMode}
+              id={el.id}
+              message={el}
+              editIndex={editIndex}
+              setEditIndex={setEditIndex}
+              setIsEditMode={setIsEditMode}
+              setSelectedMessagesIds={setSelectedMessagesIds}
+              selectedMessagesIds={selectedMessagesIds}
+              chat={chat}
+              peerRead={peerRead}
+              onReply={onReply}
+            />
+          </React.Fragment>
+        );
+      })}
       {typing ? (
         <div className="typing-bubble" aria-label="Собеседник печатает">
           <span />
           <span />
           <span />
         </div>
+      ) : null}
+      {awayFromBottom ? (
+        <button
+          type="button"
+          className="jump-latest"
+          onClick={() => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })}
+        >
+          Вниз
+        </button>
       ) : null}
       <div ref={messagesEndRef} />
     </div>
