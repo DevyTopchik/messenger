@@ -20,7 +20,6 @@ const Main = ({ u_id, setUid, setIsLoginned }) => {
     fetchChats(u_id, page, chatName)
       .then((data) => {
         if (data.chats.length) {
-          setUid(localStorage.getItem("u_id"));
           if (page === 1) {
             const { chats: chats_temp } = data;
             setChats(chats_temp);
@@ -31,7 +30,10 @@ const Main = ({ u_id, setUid, setIsLoginned }) => {
         }
       })
       .catch((e) => console.log(e))
-      .finally(() => setLoadingChats(false));
+      .finally(() => {
+        setLoadingChats(false);
+        setUid(localStorage.getItem("u_id"));
+      });
   };
 
   useLayoutEffect(() => {
@@ -40,8 +42,6 @@ const Main = ({ u_id, setUid, setIsLoginned }) => {
     };
     fetchData();
   }, [u_id]);
-
-  useEffect(() => {}, [messPage]);
 
   return (
     <div className="main">

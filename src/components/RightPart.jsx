@@ -48,16 +48,16 @@ const RightPart = ({
         webSocketService.disconnect();
       };
     }
-  }, [u_id, chat?.chatId]);
+  }, [u_id]);
 
   const fetchMessagesCompApi = () => {
     if (chat?.chatId) {
       setLoadingMess(true);
+      console.log(messPage);
       fetchMessages(u_id, chat.chatId, messPage)
         .then((data) => {
-          setUid(localStorage.getItem("u_id"));
           if (data.length) {
-            // console.log(data);
+            console.log(data);
             const formattedMessages = data
               .map((obj) => {
                 const date = new Date(obj.time);
@@ -84,6 +84,7 @@ const RightPart = ({
         })
         .catch(console.error)
         .finally(() => {
+          setUid(() => localStorage.getItem("u_id"));
           setSelectedMessagesIds([]);
           setLoadingMess(false);
         });
@@ -93,6 +94,9 @@ const RightPart = ({
   useEffect(() => {
     if (isSent) {
       setMessPage(1);
+      setTimeout(() => {
+        fetchMessagesCompApi();
+      }, 500);
       setIsSent(false);
     }
   }, [isSent]);
@@ -100,7 +104,7 @@ const RightPart = ({
   useEffect(() => {
     fetchMessagesCompApi();
     setMessPage(1);
-  }, [chat, isSent]);
+  }, [chat]);
 
   return (
     <div className="main-part">
