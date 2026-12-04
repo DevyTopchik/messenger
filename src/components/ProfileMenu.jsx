@@ -3,6 +3,8 @@ import "../assets/styles/ProfileMenu.css";
 import ThemeSwitcher from "./ThemeSwitcher";
 import { changeUserName } from "../api/change_user_name";
 import { getUserData } from "../api/get_user_data";
+import { logoutRequest } from "../api/logout";
+import { uploadAvatar } from "../api/upload_avatar";
 
 const ProfileMenu = ({ u_id, setIsLoginned }) => {
   const [isHover, setIsHover] = useState();
@@ -11,7 +13,6 @@ const ProfileMenu = ({ u_id, setIsLoginned }) => {
 
   useEffect(() => {
     getUserData(u_id).then((data) => {
-      console.log(data);
       setUserName(data.login);
       setIconUrl(data.iconUrl);
     });
@@ -21,10 +22,9 @@ const ProfileMenu = ({ u_id, setIsLoginned }) => {
     const newName = prompt("Введите новое имя:", userName);
     if (newName !== null && newName.trim() !== "" && newName.length <= 21) {
       // console.log(u_id, newName);
-      changeUserName(u_id, newName).then((data) => {
-        console.log(data);
-        setUserName(newName);
-      });
+      changeUserName(u_id, newName)
+        .then((data) => setUserName(data.login || newName))
+        .catch((error) => alert(error.message || "Не удалось сменить имя"));
     } else {
       alert("Вводенное имя некорректно");
     }
@@ -49,14 +49,14 @@ const ProfileMenu = ({ u_id, setIsLoginned }) => {
           type="file"
           accept="image/*"
           style={{ display: "none" }}
-          onChange={(e) => {
-            if (e.target.files[0]) {
-              const reader = new FileReader();
-              reader.onload = (event) => {
-                console.log("Новое фото:", event.target.result);
-              };
-              reader.readAsDataURL(e.target.files[0]);
-            }
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const formData = new FormData();
+            formData.append("image", file);
+            uploadAvatar(u_id, formData)
+              .then((data) => setIconUrl(data.iconUrl))
+              .catch((error) => alert(error.message || "Не удалось обновить аватар"));
           }}
         />
         <h4 className="user-name">{userName}</h4>
@@ -67,9 +67,18 @@ const ProfileMenu = ({ u_id, setIsLoginned }) => {
         <button
           className="log-out"
           onClick={() => {
-            setIsLoginned(false);
-            localStorage.setItem("isLoginned", false);
-            localStorage.removeItem("u_id");
+            const storedRefreshToken = localStorage.getItem("refreshToken");
+            const finish = () => {
+              setIsLoginned(false);
+              localStorage.setItem("isLoginned", "false");
+              localStorage.removeItem("u_id");
+              localStorage.removeItem("refreshToken");
+            };
+            if (!storedRefreshToken) {
+              finish();
+              return;
+            }
+            logoutRequest(storedRefreshToken).catch(() => {}).finally(finish);
           }}
         >
           Выйти

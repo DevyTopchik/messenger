@@ -1,11 +1,11 @@
 import React from "react";
 import "../assets/styles/Chat.css";
-const Chat = ({ chat, id, setChatInd, chatInd }) => {
+const Chat = ({ chat, active, onSelect }) => {
   return (
     <div
-      className={`chat ${chatInd === id ? "clicked" : ""}`}
+      className={`chat ${active ? "clicked" : ""}`}
       onClick={() => {
-        setChatInd(id);
+        onSelect(chat.chatId);
 
         const left_bar = document.querySelector(".left-block");
         const right_part = document.querySelector(".main-part");

@@ -1,13 +1,17 @@
 import { Client } from "@stomp/stompjs";
+import { WS_DEBUG, WS_URL } from "../config";
+import { formatMessageTime } from "../utils/time";
 
 class WebSocketService {
   constructor() {
     this.client = new Client({
-      brokerURL: "wss://textchat-lo2u.onrender.com/ws",
+      brokerURL: WS_URL,
       reconnectDelay: 5000,
       heartbeatIncoming: 4000,
       heartbeatOutgoing: 4000,
-      debug: (str) => console.log("STOMP:", str),
+      debug: (message) => {
+        if (WS_DEBUG) console.log("STOMP:", message);
+      },
       connectHeaders: {
         Authorization: "",
       },
@@ -15,10 +19,6 @@ class WebSocketService {
 
     this.client.onWebSocketError = (error) => {
       console.error("WebSocket error:", error);
-    };
-
-    this.client.onDisconnect = () => {
-      console.log("WebSocket disconnected");
     };
 
     this.subscriptions = {};
@@ -30,25 +30,22 @@ class WebSocketService {
   }
 
   connect(jwtToken) {
+    this.client.brokerURL = WS_URL;
     this.client.connectHeaders = {
       Authorization: `Bearer ${jwtToken}`,
     };
 
-    this.client.onConnect = (frame) => {
-      console.log("WebSocket connected");
-
+    this.client.onConnect = () => {
       this.subscriptions.private = this.client.subscribe(
-        `/user/queue/private`,
+        "/user/queue/private",
         this.handlePrivateMessage.bind(this)
       );
-
       this.subscriptions.edited = this.client.subscribe(
-        `/user/queue/message-edited`,
+        "/user/queue/message-edited",
         this.handleEditedMessage.bind(this)
       );
-
       this.subscriptions.deleted = this.client.subscribe(
-        `/user/queue/message-deleted`,
+        "/user/queue/message-deleted",
         this.handleDeletedMessage.bind(this)
       );
     };
@@ -57,48 +54,45 @@ class WebSocketService {
       console.error("STOMP error:", frame.headers.message);
     };
 
-    this.client.activate();
+    if (!this.client.active) {
+      this.client.activate();
+    }
   }
 
-  handlePrivateMessage(message) {
-    const msg = JSON.parse(message.body);
-    const date = new Date(msg.createdAt);
-    const day = String(date.getDate()).padStart(2, "0");
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const hours = String(date.getHours()).padStart(2, "0");
-    const minutes = String(date.getMinutes()).padStart(2, "0");
-
+  handlePrivateMessage(frame) {
+    const msg = JSON.parse(frame.body);
     const formattedMessage = {
       ...msg,
-      time: `${day}.${month} ${hours}:${minutes}`,
-      isFrom: true,
+      time: formatMessageTime(msg.createdAt || msg.time),
+      isFrom: Boolean(msg.isFrom),
     };
-
-    this.messageHandlers.private.forEach((handler) =>
-      handler(formattedMessage)
-    );
+    this.messageHandlers.private.forEach((handler) => handler(formattedMessage));
   }
 
-  handleEditedMessage(message) {
-    const msg = JSON.parse(message.body);
-    this.messageHandlers.edited.forEach((handler) => handler(msg));
+  handleEditedMessage(frame) {
+    const msg = JSON.parse(frame.body);
+    const formattedMessage = {
+      ...msg,
+      time: formatMessageTime(msg.time || msg.createdAt),
+    };
+    this.messageHandlers.edited.forEach((handler) => handler(formattedMessage));
   }
 
-  handleDeletedMessage(message) {
-    const msg = JSON.parse(message.body);
+  handleDeletedMessage(frame) {
+    const msg = JSON.parse(frame.body);
     this.messageHandlers.deleted.forEach((handler) => handler(msg));
   }
 
   onPrivateMessage(handler) {
-    this.messageHandlers.private.push(handler);
+    this.messageHandlers.private = [handler];
   }
 
   onMessageEdited(handler) {
-    this.messageHandlers.edited.push(handler);
+    this.messageHandlers.edited = [handler];
   }
 
   onMessageDeleted(handler) {
-    this.messageHandlers.deleted.push(handler);
+    this.messageHandlers.deleted = [handler];
   }
 
   sendMessage(messageData) {
@@ -134,8 +128,17 @@ class WebSocketService {
   }
 
   disconnect() {
-    Object.values(this.subscriptions).forEach((sub) => sub.unsubscribe());
-    this.client.deactivate();
+    Object.values(this.subscriptions).forEach((subscription) => {
+      try {
+        subscription?.unsubscribe();
+      } catch (error) {
+        console.error(error);
+      }
+    });
+    this.subscriptions = {};
+    if (this.client.active) {
+      this.client.deactivate();
+    }
   }
 }
 

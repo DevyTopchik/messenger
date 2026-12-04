@@ -3,12 +3,13 @@ import "../assets/styles/LeftBar.css";
 import Chat from "./Chat";
 import Overlay from "./Overlay";
 import { getUserData } from "../api/get_user_data";
+import { openDirectChat } from "../api/open_chat";
 
 const LeftBar = ({
   u_id,
-  setChatInd,
+  setActiveChatId,
   chats,
-  chatInd,
+  activeChatId,
   setIsLoginned,
   page,
   setPage,
@@ -17,6 +18,7 @@ const LeftBar = ({
   setUid,
 }) => {
   const [inputChatname, setInputChatname] = useState("");
+  const [peerLogin, setPeerLogin] = useState("");
   const [isOverlayOnn, setIsOverlayOnn] = useState(false);
   const chatsContainerRef = useRef(null);
   const [iconUrl, setIconUrl] = useState(null);
@@ -59,6 +61,21 @@ const LeftBar = ({
     fetchChatsCompApi();
   }, [page]);
 
+  const startChat = (event) => {
+    event.preventDefault();
+    const login = peerLogin.trim();
+    if (!login) return;
+
+    openDirectChat(u_id, login)
+      .then((chat) => {
+        setPeerLogin("");
+        setInputChatname("");
+        setPage(1);
+        return fetchChatsCompApi("", 1).then(() => setActiveChatId(chat.chatId));
+      })
+      .catch((error) => alert(error.message || "Не удалось открыть чат"));
+  };
+
   useEffect(() => {
     getUserData(u_id).then((data) => {
       setUid(localStorage.getItem("u_id"));
@@ -76,6 +93,7 @@ const LeftBar = ({
       />
 
       <div className="top-block">
+        <div className="top-row">
         <img
           src={iconUrl || require("../assets/images/images.png")}
           className="current-user-icon"
@@ -94,6 +112,16 @@ const LeftBar = ({
         ></input>
       </div>
 
+      <form className="open-chat" onSubmit={startChat}>
+        <input
+          value={peerLogin}
+          placeholder="Логин собеседника"
+          onChange={(event) => setPeerLogin(event.target.value)}
+        />
+        <button type="submit">Написать</button>
+      </form>
+      </div>
+
       <div className="chats" ref={chatsContainerRef}>
         {chats
           .filter((el) =>
@@ -101,12 +129,11 @@ const LeftBar = ({
               .toLowerCase()
               .includes(inputChatname.toLowerCase())
           )
-          .map((el, index) => (
+          .map((el) => (
             <Chat
-              chatInd={chatInd}
-              setChatInd={setChatInd}
-              key={index}
-              id={index}
+              active={el.chatId === activeChatId}
+              onSelect={setActiveChatId}
+              key={el.chatId}
               chat={el}
             />
           ))}
