@@ -35,12 +35,13 @@
 .input-chat,
 .open-chat input {
   width: 100%;
+  min-width: 0;
   height: 42px;
-  border: 0;
+  border: 1px solid var(--line);
   border-radius: 999px;
   padding: 0 16px;
-  background: var(--white);
-  color: var(--black);
+  background: var(--field);
+  color: var(--ink);
 }
 
 .top-row .input-chat {
@@ -51,21 +52,30 @@
 .open-chat {
   display: flex;
   gap: 8px;
+  min-width: 0;
+}
+
+.open-chat input {
+  flex: 1;
 }
 
 .open-chat button {
+  height: 42px;
   border: 0;
   border-radius: 999px;
   padding: 0 14px;
-  background: var(--s-color);
-  color: var(--white);
+  background: var(--accent);
+  color: var(--accent-ink);
   white-space: nowrap;
+  flex: none;
 }
 
 .chats {
   flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
-  padding-bottom: 12px;
+  padding: 4px 12px 16px;
 }
 
 .chats::-webkit-scrollbar {
@@ -73,6 +83,6 @@
 }
 
 .chats::-webkit-scrollbar-thumb {
-  background: var(--s-color);
+  background: var(--accent);
   border-radius: 99px;
 }

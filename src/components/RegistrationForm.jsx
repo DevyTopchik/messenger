@@ -23,19 +23,9 @@ const RegistrationForm = ({ setIsRegPage }) => {
   return (
     <div className="reg-form">
       <h2>Регистрация</h2>
-      <FaArrowCircleLeft
-        style={{
-          position: "absolute",
-          top: 1,
-          left: 1,
-          color: "#ffff",
-          width: 35,
-          height: "auto",
-        }}
-        onClick={() => {
-          setIsRegPage(false);
-        }}
-      />
+      <button type="button" className="auth-back" aria-label="Назад" onClick={() => setIsRegPage(false)}>
+        <FaArrowCircleLeft />
+      </button>
       <form onSubmit={handleSubmit}>
         <input type="text" placeholder="Введите логин" name="login" required />
         <input
@@ -51,10 +41,10 @@ const RegistrationForm = ({ setIsRegPage }) => {
           required
         />
 
-        <label htmlFor="imageInput" className="label-for-image">
-          Выберите аватар
+        <label className="file-field">
+          <span>Аватар необязателен</span>
+          <input type="file" name="image" accept="image/*" />
         </label>
-        <input type="file" id="imageInput" name="image" accept="image/*" />
 
         <button type="submit">Зарегистрироваться</button>
       </form>

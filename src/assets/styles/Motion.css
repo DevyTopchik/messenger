@@ -257,7 +257,7 @@
 }
 
 .chat.clicked {
-  box-shadow: inset 4px 0 0 #fff;
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .unread {
@@ -315,8 +315,8 @@
 }
 
 .chat-skeleton {
-  height: 76px;
-  margin: 6px 10px;
+  height: 72px;
+  margin: 0 0 8px;
   border-radius: 18px;
   background: linear-gradient(
     100deg,
@@ -468,11 +468,11 @@
 
 @media (max-width: 800px) {
   .left-block {
-    background: rgba(22, 12, 48, 0.94);
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
   }
 
   .main-part {
-    background: rgba(36, 18, 72, 0.94);
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
   }
 
   .left-block,

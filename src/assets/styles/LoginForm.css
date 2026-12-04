@@ -13,8 +13,14 @@
 
 .beginner-form h2,
 .auth-lead {
-  color: var(--white);
+  color: var(--fg);
   text-align: center;
+}
+
+.beginner-form h2 {
+  margin: 0 0 8px;
+  font-size: 32px;
+  letter-spacing: -0.03em;
 }
 
 .auth-lead {
@@ -42,16 +48,34 @@
   padding: 0 16px;
 }
 
+.beginner-form form input {
+  background: var(--field);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
 .beginner-form form button {
-  background: var(--s-color);
-  color: var(--white);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.beginner-form form button:hover {
+  background: var(--button-hover);
 }
 
 .underForm {
   display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  color: var(--white);
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  width: 100%;
+  color: var(--fg);
+  padding: 12px 8px 0;
+}
+
+.underForm h5 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
-  padding: 10px;
 }

@@ -18,8 +18,12 @@ body {
   margin: 0;
   font-family: Inter, sans-serif;
   font-size: 16px;
-  color: var(--text-color);
-  background: #120c1c;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+h1, h2, h3, h4, h5, p {
+  overflow-wrap: anywhere;
 }
 
 button,

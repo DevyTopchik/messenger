@@ -23,19 +23,14 @@ const ResetPasswordForm = ({ setIsResetPasswordPage }) => {
   return (
     <div className="reset-form">
       <h2>Смена пароля</h2>
-      <FaArrowCircleLeft
-        style={{
-          position: "absolute",
-          top: 1,
-          left: 1,
-          color: "#ffff",
-          width: 35,
-          height: "auto",
-        }}
-        onClick={() => {
-          setIsResetPasswordPage(false);
-        }}
-      />
+      <button
+        type="button"
+        className="auth-back"
+        aria-label="Назад"
+        onClick={() => setIsResetPasswordPage(false)}
+      >
+        <FaArrowCircleLeft />
+      </button>
       <form onSubmit={handleSubmit}>
         <input type="text" placeholder="Введите логин" name="login" required />
         <input

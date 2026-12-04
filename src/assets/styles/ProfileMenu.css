@@ -1,82 +1,123 @@
 @import url("./colors.css");
 
 .profile-menu {
-  width: 300px;
-  height: auto;
-  min-height: 300px;
-  background: var(--white);
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
-  overflow: hidden;
-  font-family: "Arial", sans-serif;
-  margin: auto;
+  width: min(360px, 100%);
+  background: var(--menu);
+  color: var(--ink);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  overflow: visible;
 }
 
 .profile-menu .top {
+  margin: 8px;
   padding: 20px;
   display: flex;
-  justify-content: space-around;
-  flex-direction: row-reverse;
   align-items: center;
-  background: var(--background-color);
+  gap: 14px;
+  border-radius: 18px;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 .user-name {
-  color: var(--white);
+  margin: 0;
+  min-width: 0;
+  color: inherit;
+  font-size: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .profile-menu .current-user-icon-menu {
-  width: 80px;
-  height: 80px;
+  width: 72px;
+  height: 72px;
   border-radius: 50%;
-  border: 3px solid var(--white);
+  border: 3px solid rgba(255, 255, 255, 0.8);
   object-fit: cover;
+  flex: none;
+  cursor: pointer;
 }
 
 .profile-menu .bottom {
-  padding: 15px 0;
+  padding: 6px 8px 10px;
 }
 
-.profile-menu button {
+.profile-menu .bottom > button,
+.profile-menu .theme-button {
   width: 100%;
-  padding: 12px 20px;
+  padding: 12px 14px;
   background: none;
-  border: none;
+  border: 0;
+  border-radius: 12px;
   text-align: left;
-  font-size: 14px;
-  color: var(--text-color);
-  cursor: pointer;
-  transition: background-color 0.2s ease;
+  font-size: 15px;
+  color: var(--ink);
 }
 
-.profile-menu button:hover {
-  background-color: var(--input-border);
+.profile-menu .bottom > button:hover,
+.profile-menu .theme-button:hover {
+  background: var(--selected);
 }
 
-.profile-menu button:active {
-  background-color: var(--button-hover);
+.profile-menu button.log-out {
+  color: var(--danger);
 }
 
-.profile-menu button.log-out:active {
-  background-color: #ff2828;
-  color: var(--white);
+.theme-switcher {
+  position: relative;
 }
 
-.profile-menu button:not(.log-out) {
-  border-bottom: 1px solid var(--input-border);
+.theme-dropdown {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--menu);
+  border: 1px solid var(--input-border);
+  box-shadow: var(--shadow);
+}
+
+.profile-menu .theme-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+
+.profile-menu .theme-option.active,
+.profile-menu .theme-option:hover {
+  background: var(--selected);
+}
+
+.theme-check {
+  margin-left: auto;
 }
 
 .profile-menu {
-  animation: fadeIn 0.3s ease-out;
+  animation: menu-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@keyframes fadeIn {
+@keyframes menu-in {
   from {
     opacity: 0;
-    transform: translateY(-50px);
+    transform: translateY(10px) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
