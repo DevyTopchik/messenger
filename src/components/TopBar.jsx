@@ -71,7 +71,7 @@ const TopBar = ({
             style={{
               width: 30,
               height: 30,
-              fill: isHoveredRedact ? "#00ff00" : "white",
+              fill: isHoveredRedact ? "var(--online)" : "currentColor",
               transition: "all 0.3s",
             }}
             onMouseEnter={handleMouseEnterRedact}
@@ -84,11 +84,10 @@ const TopBar = ({
         {selectedMessagesIds.length > 0 ? (
           <GoTrash
             style={{
-              width: 35,
-              height: 35,
-              fill: isHoveredDelete ? "red" : "white",
+              width: 30,
+              height: 30,
+              fill: isHoveredDelete ? "var(--danger)" : "currentColor",
               transition: "all 0.3s",
-              stroke: "black",
             }}
             onMouseEnter={handleMouseEnterDelete}
             onMouseLeave={handleMouseLeaveDelete}

@@ -39,14 +39,14 @@
 }
 
 .to {
-  background: var(--to-color);
-  color: var(--black);
+  background: var(--bubble-in);
+  color: var(--ink);
   border-bottom-left-radius: 6px;
 }
 
 .from {
-  background: var(--white);
-  color: var(--black);
+  background: var(--bubble-out);
+  color: var(--ink);
   border-bottom-right-radius: 6px;
 }
 

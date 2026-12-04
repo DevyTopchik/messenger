@@ -14,7 +14,7 @@
   height: 40px;
   border: 0;
   background: transparent;
-  color: var(--black);
+  color: var(--ink);
   outline: none;
 }
 
@@ -25,8 +25,8 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--s-color);
-  color: var(--white);
+  background: var(--accent);
+  color: var(--accent-ink);
   flex: none;
 }
 
