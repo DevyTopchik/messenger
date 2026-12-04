@@ -102,6 +102,11 @@ const RightPart = ({
     return (
       <section className="main-part empty-thread">
         <div>
+          <div className="orbit" aria-hidden="true">
+            <span><i /></span>
+            <span><i /></span>
+            <span><i /></span>
+          </div>
           <h2>Выберите диалог</h2>
           <p>Слева можно найти существующий чат или начать новый по логину.</p>
         </div>
@@ -139,6 +144,7 @@ const RightPart = ({
         messPage={messPage}
         fetchMessagesCompApi={fetchMessagesCompApi}
         loadingMess={loadingMess}
+        typing={typing}
       />
 
       <SendMessage chatId={chat?.chatId} setIsSent={setIsSent} />

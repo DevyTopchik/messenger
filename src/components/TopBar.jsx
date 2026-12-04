@@ -59,9 +59,11 @@ const TopBar = ({
       <button type="button" className="arrow-back" onClick={onBack} aria-label="К списку чатов">
         <MdKeyboardArrowLeft />
       </button>
-      <div className="peer">
+      <div className="peer" key={chatname}>
         <h1>{chatname}</h1>
-        {statusText ? <p>{statusText}</p> : null}
+        {statusText ? (
+          <p className={statusText.startsWith("печатает") ? "status typing" : "status"}>{statusText}</p>
+        ) : null}
       </div>
       <div className="options-panel">
         {selectedMessagesIds.length === 1 && selectedMessagesIds[0]?.isFrom ? (

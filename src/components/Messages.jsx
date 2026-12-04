@@ -18,6 +18,7 @@ const Messages = ({
   fetchMessagesCompApi,
   loadingMess,
   isSent,
+  typing,
 }) => {
   const [editIndex, setEditIndex] = useState(-1);
   const messagesEndRef = useRef(null);
@@ -108,6 +109,13 @@ const Messages = ({
           chat={chat}
         />
       ))}
+      {typing ? (
+        <div className="typing-bubble" aria-label="Собеседник печатает">
+          <span />
+          <span />
+          <span />
+        </div>
+      ) : null}
       <div ref={messagesEndRef} />
     </div>
   );

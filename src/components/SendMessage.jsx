@@ -5,7 +5,9 @@ import { webSocketService } from "../api/wsservice";
 
 const SendMessage = ({ setIsSent, chatId }) => {
   const [currentMessage, setCurrentMessage] = useState("");
+  const [launching, setLaunching] = useState(false);
   const typingTimer = useRef(null);
+  const launchTimer = useRef(null);
 
   const signalTyping = (active) => {
     if (!chatId) return;
@@ -16,6 +18,9 @@ const SendMessage = ({ setIsSent, chatId }) => {
     if (currentMessage.trim() === "" || !chatId) return;
     clearTimeout(typingTimer.current);
     signalTyping(false);
+    setLaunching(true);
+    clearTimeout(launchTimer.current);
+    launchTimer.current = setTimeout(() => setLaunching(false), 680);
     webSocketService
       .sendMessage({
         chatId,
@@ -50,7 +55,7 @@ const SendMessage = ({ setIsSent, chatId }) => {
         }}
         placeholder="Сообщение"
       />
-      <button type="submit" className="send" aria-label="Отправить">
+      <button type="submit" className={launching ? "send launch" : "send"} aria-label="Отправить">
         <IoSend />
       </button>
     </form>

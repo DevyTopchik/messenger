@@ -15,17 +15,19 @@
 }
 
 @media (max-width: 800px) {
-  .main[data-panel="list"] .main-part {
-    display: none;
+  .main {
+    position: relative;
   }
 
-  .main[data-panel="thread"] .left-block {
-    display: none;
-  }
-
-  .main[data-panel="thread"] .main-part,
-  .main[data-panel="list"] .left-block {
+  .left-block,
+  .main-part {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    flex: 1;
+  }
+
+  .main[data-panel="list"] .left-block,
+  .main[data-panel="thread"] .main-part {
+    z-index: 2;
   }
 }

@@ -7,6 +7,8 @@
   min-height: 68px;
   padding: 8px 12px;
   color: var(--white);
+  background: linear-gradient(180deg, rgba(16, 6, 32, 0.55), rgba(16, 6, 32, 0.12));
+  backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line);
 }
 
