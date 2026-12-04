@@ -30,6 +30,14 @@ const Main = () => {
   const [isSent, setIsSent] = useState(false);
   const [loadingChats, setLoadingChats] = useState(true);
   const [presence, setPresence] = useState({});
+  const [entryUnread, setEntryUnread] = useState(0);
+  const [pins, setPins] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("pinnedChats") || "[]");
+    } catch {
+      return [];
+    }
+  });
   const activeChatIdRef = useRef(null);
   const tokenRef = useRef(token);
 
@@ -54,6 +62,8 @@ const Main = () => {
   };
 
   const openChat = (chatId) => {
+    const current = chats.find((chat) => chat.chatId === chatId);
+    setEntryUnread(Number(current?.unreadCount || 0));
     setActiveChatId(chatId);
     setPanel("thread");
     setChats((prev) =>
@@ -69,7 +79,13 @@ const Main = () => {
     if (!token) return undefined;
     webSocketService.connect(token);
     const offPresence = webSocketService.on("presence", (event) => {
-      setPresence((prev) => ({ ...prev, [event.userId]: Boolean(event.online) }));
+      setPresence((prev) => ({
+        ...prev,
+        [event.userId]: {
+          online: Boolean(event.online),
+          lastSeenAt: event.lastSeenAt || null,
+        },
+      }));
     });
     const offPrivate = webSocketService.on("private", (message) => {
       setChats((prev) => placeChat(prev, message, activeChatIdRef.current));
@@ -91,6 +107,16 @@ const Main = () => {
     };
   }, [token]);
 
+  const active = chats.find((item) => item.chatId === activeChatId) || null;
+  const peer = presence[active?.otherUserId] || {};
+  const togglePin = (chatId) => {
+    setPins((prev) => {
+      const next = prev.includes(chatId) ? prev.filter((id) => id !== chatId) : [chatId, ...prev];
+      localStorage.setItem("pinnedChats", JSON.stringify(next));
+      return next;
+    });
+  };
+
   return (
     <div className="main" data-panel={panel}>
       <LeftBar
@@ -102,10 +128,15 @@ const Main = () => {
         fetchChatsCompApi={fetchChatsCompApi}
         loadingChats={loadingChats}
         presence={presence}
+        pins={pins}
       />
       <RightPart
-        chat={chats.find((item) => item.chatId === activeChatId) || null}
-        online={Boolean(presence[chats.find((item) => item.chatId === activeChatId)?.otherUserId])}
+        chat={active}
+        online={Boolean(peer.online)}
+        lastSeenAt={peer.lastSeenAt || null}
+        entryUnread={entryUnread}
+        pinned={pins.includes(activeChatId)}
+        onTogglePin={() => activeChatId && togglePin(activeChatId)}
         isSent={isSent}
         setIsSent={setIsSent}
         messPage={messPage}

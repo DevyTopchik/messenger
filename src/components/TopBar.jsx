@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { FaEdit } from "react-icons/fa";
 import { GoTrash } from "react-icons/go";
-import { MdKeyboardArrowLeft } from "react-icons/md";
+import { MdKeyboardArrowLeft, MdPushPin, MdSearch } from "react-icons/md";
 import "../assets/styles/TopBar.css";
 
 const TopBar = ({
@@ -13,6 +13,10 @@ const TopBar = ({
   isEditMode,
   isDeleteMode,
   selectedMessagesIds,
+  searching,
+  onToggleSearch,
+  pinned,
+  onTogglePin,
 }) => {
   const [isHoveredDelete, setIsHoveredDelete] = useState(false);
   const [isHoveredRedact, setIsHoveredRedact] = useState(false);
@@ -66,6 +70,23 @@ const TopBar = ({
         ) : null}
       </div>
       <div className="options-panel">
+        <button
+          type="button"
+          className={`icon-button ${searching ? "active" : ""}`}
+          onClick={onToggleSearch}
+          aria-label="Поиск по диалогу"
+        >
+          <MdSearch />
+        </button>
+        <button
+          type="button"
+          className={`icon-button ${pinned ? "active" : ""}`}
+          onClick={onTogglePin}
+          aria-label={pinned ? "Открепить чат" : "Закрепить чат"}
+          aria-pressed={pinned}
+        >
+          <MdPushPin />
+        </button>
         {selectedMessagesIds.length === 1 && selectedMessagesIds[0]?.isFrom ? (
           <FaEdit
             style={{

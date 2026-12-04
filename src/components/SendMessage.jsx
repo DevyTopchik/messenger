@@ -71,6 +71,12 @@ const SendMessage = ({ setIsSent, chatId, reply, onClearReply }) => {
         <input
           type="text"
           value={currentMessage}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && reply) {
+              event.preventDefault();
+              onClearReply?.();
+            }
+          }}
           onChange={(event) => {
             const value = event.target.value;
             setCurrentMessage(value);

@@ -7,6 +7,13 @@ export function messageRoutes(services) {
   router.use(requireUser(services.auth));
 
   router.post(
+    "/find",
+    asyncHandler(async (req, res) => {
+      res.json(services.message.find(req.user.id, req.body));
+    })
+  );
+
+  router.post(
     "/getMessage",
     asyncHandler(async (req, res) => {
       res.json(services.message.list(req.user.id, req.body));

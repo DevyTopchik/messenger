@@ -25,3 +25,53 @@
   max-width: 360px;
   opacity: 0.85;
 }
+
+.thread-search,
+.search-hits {
+  display: flex;
+  gap: 8px;
+  margin: 8px 12px 0;
+  min-width: 0;
+}
+
+.thread-search input,
+.search-hits button,
+.thread-search button {
+  border: 0;
+  border-radius: 999px;
+}
+
+.thread-search input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 14px;
+  background: var(--field);
+  color: var(--ink);
+}
+
+.thread-search button,
+.search-hits button {
+  background: var(--row);
+  color: var(--ink);
+}
+
+.thread-search button {
+  padding: 0 14px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.search-hits {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.search-hits button {
+  flex: none;
+  max-width: 220px;
+  padding: 8px 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

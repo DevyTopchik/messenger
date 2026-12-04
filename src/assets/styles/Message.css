@@ -5,6 +5,23 @@
   align-items: flex-end;
   gap: 8px;
   margin: 4px 0;
+  position: relative;
+}
+
+.wrapper.grouped {
+  margin-top: 1px;
+}
+
+.wrapper.grouped .to {
+  border-top-left-radius: 8px;
+}
+
+.wrapper.grouped .from {
+  border-top-right-radius: 8px;
+}
+
+.wrapper.highlighted .message-block {
+  outline: 2px solid var(--accent);
 }
 
 .wrapper.to-wr {
@@ -88,16 +105,42 @@
   outline: 1px solid var(--accent);
 }
 
+.message-block h3 a {
+  color: var(--accent);
+}
+
+.message-block h3 mark {
+  background: color-mix(in srgb, var(--accent) 35%, white);
+  color: inherit;
+  border-radius: 4px;
+}
+
 .message-tools {
   display: none;
+  position: absolute;
+  z-index: 4;
+  bottom: calc(100% + 6px);
   align-items: center;
-  gap: 2px;
-  max-width: 180px;
-  flex-wrap: wrap;
+  gap: 4px;
+  width: max-content;
+  max-width: min(320px, 78vw);
+  overflow-x: auto;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--menu, #fff);
+  box-shadow: var(--shadow);
+}
+
+.to-wr .message-tools {
+  left: 0;
+}
+
+.from-wr .message-tools {
+  right: 0;
 }
 
 .wrapper:hover .message-tools,
-.wrapper:focus-within .message-tools {
+.wrapper.tools-open .message-tools {
   display: flex;
 }
 

@@ -4,6 +4,7 @@ import Messages from "./Messages";
 import SendMessage from "./SendMessage";
 import TopBar from "./TopBar";
 import { fetchMessages } from "../api/messages";
+import { findMessages } from "../api/find_messages";
 import { markChatRead } from "../api/read_chat";
 import { webSocketService } from "../api/wsservice";
 import { useSession } from "../session/SessionContext";
@@ -12,6 +13,10 @@ import { formatMessageTime } from "../utils/time";
 const RightPart = ({
   chat,
   online,
+  lastSeenAt,
+  entryUnread = 0,
+  pinned,
+  onTogglePin,
   isSent,
   setIsSent,
   setMessPage,
@@ -26,9 +31,17 @@ const RightPart = ({
   const [loadingMess, setLoadingMess] = useState(true);
   const [typing, setTyping] = useState(false);
   const [reply, setReply] = useState(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [hits, setHits] = useState([]);
+  const [highlightId, setHighlightId] = useState(null);
 
   useEffect(() => {
     setReply(null);
+    setSearchOpen(false);
+    setQuery("");
+    setHits([]);
+    setHighlightId(null);
   }, [chat?.chatId]);
 
   useEffect(() => {
@@ -126,7 +139,18 @@ const RightPart = ({
     );
   }
 
-  const statusText = typing ? "печатает…" : online ? "в сети" : "не в сети";
+  const statusText = typing
+    ? "печатает…"
+    : online
+      ? "в сети"
+      : lastSeenAt
+        ? `был(а) ${formatMessageTime(lastSeenAt)}`
+        : "не в сети";
+
+  const focusHit = (hit) => {
+    setHighlightId(hit.id);
+    document.getElementById(`message-${hit.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
 
   return (
     <div className="main-part">
@@ -139,7 +163,40 @@ const RightPart = ({
         isDeleteMode={isDeleteMode}
         isEditMode={isEditMode}
         selectedMessagesIds={selectedMessagesIds}
+        searching={searchOpen}
+        onToggleSearch={() => setSearchOpen((prev) => !prev)}
+        pinned={pinned}
+        onTogglePin={onTogglePin}
       />
+      {searchOpen ? (
+        <form
+          className="thread-search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!query.trim()) return;
+            findMessages(token, chat.chatId, query.trim())
+              .then((data) => setHits(data || []))
+              .catch(() => setHits([]));
+          }}
+        >
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Найти в диалоге"
+            aria-label="Найти в диалоге"
+          />
+          <button type="submit">Найти</button>
+        </form>
+      ) : null}
+      {hits.length ? (
+        <div className="search-hits">
+          {hits.map((hit) => (
+            <button key={hit.id} type="button" onClick={() => focusHit(hit)}>
+              {hit.message}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <Messages
         isSent={isSent}
@@ -159,6 +216,9 @@ const RightPart = ({
         typing={typing}
         peerRead={Number(chat.peerLastReadMessageId || 0)}
         onReply={setReply}
+        entryUnread={entryUnread}
+        highlight={query}
+        highlightId={highlightId}
       />
 
       <SendMessage

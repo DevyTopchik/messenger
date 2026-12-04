@@ -61,23 +61,29 @@ export async function createServer(config) {
     realtime.publish(delivery.userId, delivery.destination, delivery.payload);
   }
 
+  const lastSeen = new Map();
+
   function announcePresence(user, online) {
+    if (!online) lastSeen.set(user.id, new Date().toISOString());
+    else lastSeen.delete(user.id);
     for (const partner of services.chat.partners(user.id)) {
       realtime.publish(partner.userId, "/user/queue/presence", {
         userId: user.id,
         login: user.login,
         online,
+        lastSeenAt: online ? null : lastSeen.get(user.id) || null,
       });
     }
   }
 
   function pushPresenceSnapshot(user) {
     for (const partner of services.chat.partners(user.id)) {
-      if (!realtime.isOnline(partner.userId)) continue;
+      const online = realtime.isOnline(partner.userId);
       realtime.publish(user.id, "/user/queue/presence", {
         userId: partner.userId,
         login: partner.login,
-        online: true,
+        online,
+        lastSeenAt: online ? null : lastSeen.get(partner.userId) || null,
       });
     }
   }

@@ -2,7 +2,8 @@ import React from "react";
 import "../assets/styles/Chat.css";
 import { formatMessageTime } from "../utils/time";
 
-const Chat = ({ chat, active, onSelect, online, enterDelay = 0 }) => {
+const Chat = ({ chat, active, onSelect, online, pinned, enterDelay = 0 }) => {
+  const draft = localStorage.getItem(`draft:${chat.chatId}`) || "";
   return (
     <button
       type="button"
@@ -20,12 +21,17 @@ const Chat = ({ chat, active, onSelect, online, enterDelay = 0 }) => {
       </span>
       <span className="chat-copy">
         <span className="chat-title-row">
-          <span className="chat-title">{chat.otherUserLogin}</span>
+          <span className="chat-title">
+            {pinned ? <span className="pin-mark">пин</span> : null}
+            {chat.otherUserLogin}
+          </span>
           {chat.lastMessageAt ? (
             <span className="chat-time">{formatMessageTime(chat.lastMessageAt)}</span>
           ) : null}
         </span>
-        <span className="chat-preview">{chat.lastMessage || "Нет сообщений"}</span>
+        <span className="chat-preview">
+          {draft ? `Черновик: ${draft}` : chat.lastMessage || "Нет сообщений"}
+        </span>
       </span>
       {chat.unreadCount > 0 ? <span className="unread">{chat.unreadCount}</span> : null}
     </button>

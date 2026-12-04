@@ -52,7 +52,28 @@
 .options-panel {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+}
+
+.icon-button {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: inherit;
+}
+
+.icon-button svg {
+  width: 22px;
+  height: 22px;
+}
+
+.icon-button.active {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  color: var(--fg);
 }
 
 @media (max-width: 800px) {
