@@ -9,6 +9,10 @@
   --white: #ffffff;
   --black: #000000;
   --dark-blue: #00008B;
+  --surface: rgba(18, 10, 32, 0.34);
+  --panel: rgba(255, 255, 255, 0.14);
+  --line: rgba(255, 255, 255, 0.28);
+  --online: #35d07f;
 
   --background-color: linear-gradient(
     135deg,
@@ -50,6 +54,9 @@
   --white: #ffffff;
   --black: #3e3e3e;
   --dark-blue: #0c0c12;
+  --surface: rgba(255, 255, 255, 0.78);
+  --panel: rgba(255, 255, 255, 0.62);
+  --line: rgba(0, 0, 0, 0.08);
 
   --background-color: linear-gradient(
     135deg,

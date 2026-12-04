@@ -17,6 +17,7 @@ export function refreshToken() {
       if (data.refreshToken) {
         localStorage.setItem("refreshToken", data.refreshToken);
       }
+      window.dispatchEvent(new CustomEvent("messenger:token", { detail: data.accessToken }));
       return data.accessToken;
     })
     .catch((error) => {

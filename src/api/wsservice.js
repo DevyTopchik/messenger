@@ -12,87 +12,80 @@ class WebSocketService {
       debug: (message) => {
         if (WS_DEBUG) console.log("STOMP:", message);
       },
-      connectHeaders: {
-        Authorization: "",
-      },
     });
-
     this.client.onWebSocketError = (error) => {
       console.error("WebSocket error:", error);
     };
-
     this.subscriptions = {};
-    this.messageHandlers = {
-      private: [],
-      edited: [],
-      deleted: [],
+    this.listeners = {
+      private: new Set(),
+      edited: new Set(),
+      deleted: new Set(),
+      typing: new Set(),
+      presence: new Set(),
     };
+    this.token = "";
   }
 
   connect(jwtToken) {
+    if (!jwtToken) return;
+    this.token = jwtToken;
     this.client.brokerURL = WS_URL;
-    this.client.connectHeaders = {
-      Authorization: `Bearer ${jwtToken}`,
-    };
-
+    this.client.connectHeaders = { Authorization: `Bearer ${jwtToken}` };
     this.client.onConnect = () => {
-      this.subscriptions.private = this.client.subscribe(
-        "/user/queue/private",
-        this.handlePrivateMessage.bind(this)
-      );
-      this.subscriptions.edited = this.client.subscribe(
-        "/user/queue/message-edited",
-        this.handleEditedMessage.bind(this)
-      );
-      this.subscriptions.deleted = this.client.subscribe(
-        "/user/queue/message-deleted",
-        this.handleDeletedMessage.bind(this)
-      );
+      this.bindQueues();
+      this.publish("/app/sync", {}).catch(() => {});
     };
-
     this.client.onStompError = (frame) => {
       console.error("STOMP error:", frame.headers.message);
     };
 
-    if (!this.client.active) {
-      this.client.activate();
+    if (this.client.active) {
+      this.client.deactivate().then(() => {
+        if (this.token === jwtToken) this.client.activate();
+      });
+      return;
     }
+    this.client.activate();
   }
 
-  handlePrivateMessage(frame) {
-    const msg = JSON.parse(frame.body);
-    const formattedMessage = {
-      ...msg,
-      time: formatMessageTime(msg.createdAt || msg.time),
-      isFrom: Boolean(msg.isFrom),
+  bindQueues() {
+    Object.values(this.subscriptions).forEach((subscription) => subscription.unsubscribe());
+    this.subscriptions = {
+      private: this.client.subscribe("/user/queue/private", (frame) => {
+        const message = JSON.parse(frame.body);
+        this.emit("private", {
+          ...message,
+          time: formatMessageTime(message.createdAt || message.time),
+          isFrom: Boolean(message.isFrom),
+        });
+      }),
+      edited: this.client.subscribe("/user/queue/message-edited", (frame) => {
+        const message = JSON.parse(frame.body);
+        this.emit("edited", {
+          ...message,
+          time: formatMessageTime(message.time || message.createdAt),
+        });
+      }),
+      deleted: this.client.subscribe("/user/queue/message-deleted", (frame) => {
+        this.emit("deleted", JSON.parse(frame.body));
+      }),
+      typing: this.client.subscribe("/user/queue/typing", (frame) => {
+        this.emit("typing", JSON.parse(frame.body));
+      }),
+      presence: this.client.subscribe("/user/queue/presence", (frame) => {
+        this.emit("presence", JSON.parse(frame.body));
+      }),
     };
-    this.messageHandlers.private.forEach((handler) => handler(formattedMessage));
   }
 
-  handleEditedMessage(frame) {
-    const msg = JSON.parse(frame.body);
-    const formattedMessage = {
-      ...msg,
-      time: formatMessageTime(msg.time || msg.createdAt),
-    };
-    this.messageHandlers.edited.forEach((handler) => handler(formattedMessage));
+  on(event, handler) {
+    this.listeners[event].add(handler);
+    return () => this.listeners[event].delete(handler);
   }
 
-  handleDeletedMessage(frame) {
-    const msg = JSON.parse(frame.body);
-    this.messageHandlers.deleted.forEach((handler) => handler(msg));
-  }
-
-  onPrivateMessage(handler) {
-    this.messageHandlers.private = [handler];
-  }
-
-  onMessageEdited(handler) {
-    this.messageHandlers.edited = [handler];
-  }
-
-  onMessageDeleted(handler) {
-    this.messageHandlers.deleted = [handler];
+  emit(event, payload) {
+    this.listeners[event].forEach((handler) => handler(payload));
   }
 
   sendMessage(messageData) {
@@ -107,27 +100,27 @@ class WebSocketService {
     return this.publish("/app/deleteMessage", { id });
   }
 
+  typing(chatId, active) {
+    return this.publish("/app/typing", { chatId, active });
+  }
+
   publish(destination, body) {
     return new Promise((resolve, reject) => {
       if (!this.client.connected) {
         reject(new Error("WebSocket connection not established"));
         return;
       }
-
       this.client.publish({
         destination,
         body: JSON.stringify(body),
-        headers: {
-          "content-type": "application/json",
-          Authorization: this.client.connectHeaders.Authorization,
-        },
+        headers: { "content-type": "application/json" },
       });
-
       resolve({ status: "success" });
     });
   }
 
   disconnect() {
+    this.token = "";
     Object.values(this.subscriptions).forEach((subscription) => {
       try {
         subscription?.unsubscribe();
@@ -136,9 +129,7 @@ class WebSocketService {
       }
     });
     this.subscriptions = {};
-    if (this.client.active) {
-      this.client.deactivate();
-    }
+    if (this.client.active) this.client.deactivate();
   }
 }
 

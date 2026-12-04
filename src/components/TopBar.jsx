@@ -6,6 +6,8 @@ import "../assets/styles/TopBar.css";
 
 const TopBar = ({
   chatname,
+  statusText,
+  onBack,
   setIsDeleteMode,
   setIsEditMode,
   isEditMode,
@@ -54,18 +56,13 @@ const TopBar = ({
 
   return (
     <div className="top-bar">
-      <MdKeyboardArrowLeft
-        className="arrow-back"
-        style={{ width: 35, height: "auto" }}
-        onClick={() => {
-          const left_bar = document.querySelector(".left-block");
-          const right_part = document.querySelector(".main-part");
-
-          left_bar.classList.toggle("not-active");
-          right_part.classList.toggle("active");
-        }}
-      />
-      <h1>{chatname}</h1>
+      <button type="button" className="arrow-back" onClick={onBack} aria-label="К списку чатов">
+        <MdKeyboardArrowLeft />
+      </button>
+      <div className="peer">
+        <h1>{chatname}</h1>
+        {statusText ? <p>{statusText}</p> : null}
+      </div>
       <div className="options-panel">
         {selectedMessagesIds.length === 1 && selectedMessagesIds[0]?.isFrom ? (
           <FaEdit

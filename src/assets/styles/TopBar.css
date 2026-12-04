@@ -1,48 +1,60 @@
 @import url("./colors.css");
 
 .top-bar {
-  width: calc(100% - 20px);
-  padding: 10px;
-  min-height: 70px;
-  max-height: 70px;
-  text-align: center;
-  border: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
-  box-shadow: 10px 10px 50px var(--dark-blue);
-}
-
-.top-bar .arrow-back{
-  display: none;
-  position: absolute;
-  left: 5px;
-  align-self: center;
-}
-
-.top-bar h1 {
-  font-size: 24px;
-  margin-left: 15%;
-}
-
-.top-bar * {
+  gap: 8px;
+  min-height: 68px;
+  padding: 8px 12px;
   color: var(--white);
+  border-bottom: 1px solid var(--line);
+}
+
+.arrow-back {
+  display: none;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--white);
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.arrow-back svg {
+  width: 28px;
+  height: 28px;
+}
+
+.peer {
+  min-width: 0;
+  flex: 1;
+}
+
+.peer h1 {
+  margin: 0;
+  font-size: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.peer p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  opacity: 0.8;
 }
 
 .options-panel {
   display: flex;
-  flex-direction: row;
-  width: 200px;
-  justify-content: space-around;
+  align-items: center;
+  gap: 12px;
 }
 
-
-@media (max-width: 500px) {
-  .top-bar .arrow-back{
+@media (max-width: 800px) {
+  .arrow-back {
     display: flex;
-    position: absolute;
-    left: 5px;
-    align-self: center;
   }
 }
