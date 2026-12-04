@@ -55,13 +55,46 @@ export async function createServer(config) {
   app.use(errorMiddleware);
 
   const httpServer = http.createServer(app);
+
+  function publishDelivery(delivery) {
+    realtime.publish(delivery.userId, delivery.destination, delivery.payload);
+  }
+
+  function announcePresence(user, online) {
+    for (const partner of services.chat.partners(user.id)) {
+      realtime.publish(partner.userId, "/user/queue/presence", {
+        userId: user.id,
+        login: user.login,
+        online,
+      });
+    }
+  }
+
+  function pushPresenceSnapshot(user) {
+    for (const partner of services.chat.partners(user.id)) {
+      if (!realtime.isOnline(partner.userId)) continue;
+      realtime.publish(user.id, "/user/queue/presence", {
+        userId: partner.userId,
+        login: partner.login,
+        online: true,
+      });
+    }
+  }
+
   const realtime = attachStomp(httpServer, {
     authenticate: (header) => services.auth.authenticateAccessHeader(header),
+    onOnline: (user) => announcePresence(user, true),
+    onOffline: (user) => announcePresence(user, false),
     onSend: async (user, destination, body) => {
-      const result = services.message.handleCommand(user.id, destination, body);
-      for (const delivery of result.deliveries) {
-        realtime.publish(delivery.userId, delivery.destination, delivery.payload);
+      if (destination === "/app/sync") {
+        pushPresenceSnapshot(user);
+        return;
       }
+      const result =
+        destination === "/app/typing"
+          ? services.realtime.typing(user, body)
+          : services.message.handleCommand(user.id, destination, body);
+      for (const delivery of result.deliveries) publishDelivery(delivery);
     },
   });
 

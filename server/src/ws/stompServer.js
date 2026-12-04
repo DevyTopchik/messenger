@@ -19,7 +19,7 @@ function errorText(error) {
   return "Ошибка обработки кадра";
 }
 
-export function attachStomp(httpServer, { path = "/ws", authenticate, onSend }) {
+export function attachStomp(httpServer, { path = "/ws", authenticate, onSend, onOnline, onOffline }) {
   const wss = new WebSocketServer({ server: httpServer, path });
   const socketsByUser = new Map();
   let messageSeq = 0;
@@ -49,7 +49,10 @@ export function attachStomp(httpServer, { path = "/ws", authenticate, onSend }) 
     const group = user ? socketsByUser.get(user.id) : null;
     if (!group) return;
     group.delete(socket);
-    if (group.size === 0) socketsByUser.delete(user.id);
+    if (group.size === 0) {
+      socketsByUser.delete(user.id);
+      onOffline?.(user);
+    }
   }
 
   function publish(userId, destination, payload) {
@@ -91,6 +94,7 @@ export function attachStomp(httpServer, { path = "/ws", authenticate, onSend }) 
         version: "1.2",
         "heart-beat": clientBeat === "0,0" ? "0,0" : "4000,4000",
       });
+      onOnline?.(socket.__user);
       return;
     }
 
@@ -167,6 +171,9 @@ export function attachStomp(httpServer, { path = "/ws", authenticate, onSend }) 
 
   return {
     publish,
+    isOnline(userId) {
+      return socketsByUser.has(userId);
+    },
     close() {
       clearInterval(heartbeat);
       for (const socket of wss.clients) socket.close();

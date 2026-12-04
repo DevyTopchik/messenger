@@ -5,8 +5,12 @@ import { withTransaction } from "./db.js";
 function mapChatRow(row) {
   return {
     chatId: Number(row.chat_id),
+    otherUserId: Number(row.other_user_id),
     otherUserLogin: row.login,
     iconPath: row.icon_path,
+    lastMessage: row.last_message,
+    lastMessageAt: row.last_message_at,
+    unreadCount: Number(row.unread_count || 0),
   };
 }
 
@@ -28,8 +32,31 @@ export function createChatRepository(db) {
   const search = db.prepare(`
     SELECT
       c.id AS chat_id,
+      u.id AS other_user_id,
       u.login AS login,
       u.icon_path AS icon_path,
+      (
+        SELECT m.body
+        FROM messages m
+        WHERE m.chat_id = c.id AND m.deleted_at IS NULL
+        ORDER BY m.created_at DESC, m.id DESC
+        LIMIT 1
+      ) AS last_message,
+      (
+        SELECT m.created_at
+        FROM messages m
+        WHERE m.chat_id = c.id AND m.deleted_at IS NULL
+        ORDER BY m.created_at DESC, m.id DESC
+        LIMIT 1
+      ) AS last_message_at,
+      (
+        SELECT COUNT(*)
+        FROM messages m
+        WHERE m.chat_id = c.id
+          AND m.deleted_at IS NULL
+          AND m.sender_id != me.user_id
+          AND m.id > COALESCE(me.last_read_message_id, 0)
+      ) AS unread_count,
       COALESCE(
         (
           SELECT m.created_at
@@ -48,6 +75,21 @@ export function createChatRepository(db) {
       AND (? = '' OR u.login_key LIKE ? ESCAPE '\\')
     ORDER BY activity_at DESC, c.id DESC
     LIMIT ? OFFSET ?
+  `);
+  const partners = db.prepare(`
+    SELECT them.user_id AS user_id, u.login AS login, c.id AS chat_id
+    FROM chat_members me
+    JOIN chats c ON c.id = me.chat_id
+    JOIN chat_members them ON them.chat_id = c.id AND them.user_id != me.user_id
+    JOIN users u ON u.id = them.user_id
+    WHERE me.user_id = ?
+  `);
+  const markRead = db.prepare(`
+    UPDATE chat_members
+    SET last_read_message_id = (
+      SELECT MAX(id) FROM messages WHERE chat_id = ? AND deleted_at IS NULL
+    )
+    WHERE chat_id = ? AND user_id = ?
   `);
 
   return {
@@ -86,6 +128,18 @@ export function createChatRepository(db) {
 
     isMember(chatId, userId) {
       return Boolean(membership.get(chatId, userId));
+    },
+
+    partners(userId) {
+      return partners.all(userId).map((row) => ({
+        userId: Number(row.user_id),
+        login: row.login,
+        chatId: Number(row.chat_id),
+      }));
+    },
+
+    markRead(userId, chatId) {
+      markRead.run(chatId, chatId, userId);
     },
 
     search({ userId, chatName, limit, offset }) {

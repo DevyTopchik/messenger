@@ -1,6 +1,7 @@
 import { createAuthService } from "./authService.js";
 import { createChatService } from "./chatService.js";
 import { createMessageService } from "./messageService.js";
+import { createRealtimeService } from "./realtimeService.js";
 import { createUserService } from "./userService.js";
 import { createChatRepository } from "../persistence/chatRepository.js";
 import { createMessageRepository } from "../persistence/messageRepository.js";
@@ -19,5 +20,6 @@ export function createServices(db, config) {
     user: createUserService({ users, config }),
     chat: createChatService({ users, chats, config }),
     message: createMessageService({ chats, messages, config }),
+    realtime: createRealtimeService({ chats }),
   };
 }

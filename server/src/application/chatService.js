@@ -22,11 +22,19 @@ const openSchema = z.object({
     .max(21, "Логин не длиннее 21 символа"),
 });
 
+const readSchema = z.object({
+  chatId: z.coerce.number().int().positive("Не указан чат"),
+});
+
 function toChat(config, row) {
   return {
     chatId: row.chatId,
+    otherUserId: row.otherUserId,
     otherUserLogin: row.otherUserLogin,
     photoUrl: publicIcon(config, row.iconPath),
+    lastMessage: row.lastMessage ?? null,
+    lastMessageAt: row.lastMessageAt ?? null,
+    unreadCount: row.unreadCount ?? 0,
   };
 }
 
@@ -60,9 +68,24 @@ export function createChatService({ users, chats, config }) {
       const chatId = chats.openDirect(userId, other.id, new Date().toISOString());
       return {
         chatId,
+        otherUserId: other.id,
         otherUserLogin: other.login,
         photoUrl: publicIcon(config, other.iconPath),
+        lastMessage: null,
+        lastMessageAt: null,
+        unreadCount: 0,
       };
+    },
+
+    partners(userId) {
+      return chats.partners(userId);
+    },
+
+    markRead(userId, input) {
+      const data = parse(readSchema, input);
+      this.assertMember(data.chatId, userId);
+      chats.markRead(userId, data.chatId);
+      return { ok: true };
     },
 
     assertMember(chatId, userId) {
