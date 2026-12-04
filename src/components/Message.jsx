@@ -3,6 +3,7 @@ import { FaCheckCircle } from "react-icons/fa";
 import { MdModeEdit } from "react-icons/md";
 import "../assets/styles/Message.css";
 import { webSocketService } from "../api/wsservice";
+import MessageText from "./MessageText";
 
 const REACTIONS = ["❤️", "👍", "😂", "🔥", "👀"];
 
@@ -19,10 +20,14 @@ const Message = ({
   setSelectedMessagesIds,
   peerRead = 0,
   onReply,
+  grouped = false,
+  highlight = "",
+  highlighted = false,
 }) => {
   const [newMessage, setNewMessage] = useState(message.message);
   const [isHover, setIsHover] = useState(false);
   const [isClicked, setIsClicked] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
 
   useEffect(() => {
     setIsClicked(false);
@@ -81,7 +86,8 @@ const Message = ({
 
   return (
     <div
-      className={`wrapper ${!message.isFrom ? "to-wr" : "from-wr"}`}
+      id={`message-${id}`}
+      className={`wrapper ${!message.isFrom ? "to-wr" : "from-wr"} ${grouped ? "grouped" : ""} ${toolsOpen ? "tools-open" : ""} ${highlighted ? "highlighted" : ""}`}
       onMouseEnter={() => setIsHover(true)}
       onMouseLeave={() => setIsHover(false)}
     >
@@ -107,7 +113,10 @@ const Message = ({
         ""
       )}
 
-      <div className={`message-block ${!message.isFrom ? "to" : "from"}`}>
+      <div
+        className={`message-block ${!message.isFrom ? "to" : "from"}`}
+        onClick={() => setToolsOpen((open) => !open)}
+      >
         {message.reply ? (
           <div className={`quote ${message.reply.gone ? "gone" : ""}`}>{message.reply.message}</div>
         ) : null}
@@ -122,7 +131,9 @@ const Message = ({
             <MdModeEdit onClick={handleEdit} />
           </div>
         ) : (
-          <h3>{message.message}</h3>
+          <h3>
+            <MessageText text={message.message} highlight={highlight} />
+          </h3>
         )}
         <p>
           <span>{message.time}</span>
@@ -148,16 +159,36 @@ const Message = ({
         ) : null}
       </div>
 
-      <div className="message-tools">
-        <button type="button" className="reply-action" onClick={() => onReply?.({ id, message: message.message })}>
+      <div className="message-tools" onClick={(event) => event.stopPropagation()}>
+        <button
+          type="button"
+          className="reply-action"
+          onClick={() => {
+            onReply?.({ id, message: message.message });
+            setToolsOpen(false);
+          }}
+        >
           Ответить
+        </button>
+        <button
+          type="button"
+          className="reply-action"
+          onClick={() => {
+            navigator.clipboard?.writeText(message.message).catch(() => {});
+            setToolsOpen(false);
+          }}
+        >
+          Копировать
         </button>
         {REACTIONS.map((emoji) => (
           <button
             key={emoji}
             type="button"
             className="react-action"
-            onClick={() => webSocketService.react(id, emoji).catch(() => {})}
+            onClick={() => {
+              webSocketService.react(id, emoji).catch(() => {});
+              setToolsOpen(false);
+            }}
           >
             {emoji}
           </button>

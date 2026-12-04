@@ -1,3 +1,5 @@
+import { containsPattern } from "../domain/login.js";
+
 const MESSAGE_COLUMNS = `
   m.id, m.chat_id, m.sender_id, m.body, m.created_at, m.edited_at, m.deleted_at,
   m.reply_to_message_id, r.body AS reply_body, r.deleted_at AS reply_deleted_at
@@ -52,6 +54,13 @@ export function createMessageRepository(db) {
     ORDER BY m.created_at DESC, m.id DESC
     LIMIT ? OFFSET ?
   `);
+  const findText = db.prepare(`
+    SELECT ${MESSAGE_COLUMNS}
+    ${MESSAGE_FROM}
+    WHERE m.chat_id = ? AND m.deleted_at IS NULL AND m.body LIKE ? ESCAPE '\\'
+    ORDER BY m.created_at DESC, m.id DESC
+    LIMIT ?
+  `);
   const edit = db.prepare(`
     UPDATE messages
     SET body = ?, edited_at = ?
@@ -87,6 +96,10 @@ export function createMessageRepository(db) {
 
     listPage({ chatId, limit, offset }) {
       return page.all(chatId, limit, offset).map(mapMessage);
+    },
+
+    search({ chatId, query, limit }) {
+      return findText.all(chatId, containsPattern(query), limit).map(mapMessage);
     },
 
     edit(id, body, editedAt) {

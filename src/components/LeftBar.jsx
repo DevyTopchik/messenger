@@ -15,6 +15,7 @@ const LeftBar = ({
   loadingChats,
   fetchChatsCompApi,
   presence,
+  pins = [],
 }) => {
   const { token } = useSession();
   const [inputChatname, setInputChatname] = useState("");
@@ -142,13 +143,16 @@ const LeftBar = ({
               .toLowerCase()
               .includes(inputChatname.toLowerCase())
           )
+          .slice()
+          .sort((a, b) => Number(pins.includes(b.chatId)) - Number(pins.includes(a.chatId)))
           .map((el, index) => (
             <Chat
               active={el.chatId === activeChatId}
               onSelect={onSelectChat}
               key={el.chatId}
               chat={el}
-              online={Boolean(presence[el.otherUserId])}
+              online={Boolean(presence[el.otherUserId]?.online)}
+              pinned={pins.includes(el.chatId)}
               enterDelay={Math.min(index, 10) * 48}
             />
           ))}

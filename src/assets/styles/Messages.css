@@ -19,7 +19,8 @@
   border-radius: 99px;
 }
 
-.day-chip {
+.day-chip,
+.unread-chip {
   align-self: center;
   margin: 10px 0 6px;
   padding: 4px 10px;
@@ -27,6 +28,11 @@
   background: color-mix(in srgb, var(--bg) 55%, transparent);
   color: var(--fg);
   font-size: 12px;
+}
+
+.unread-chip {
+  background: color-mix(in srgb, var(--accent) 75%, black);
+  color: var(--accent-ink);
 }
 
 .jump-latest {

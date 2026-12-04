@@ -287,6 +287,13 @@ test("auth, direct chats and STOMP deliveries", async (t) => {
   assert.equal(katePrivate.events[0].chatId, chatId);
   assert.equal(katePrivate.events[0].reply, null);
   assert.deepEqual(katePrivate.events[0].reactions, []);
+  const foundText = await api("/api/message/find", {
+    method: "POST",
+    token: bobSession.data.accessToken,
+    body: { chatId, query: "Kate" },
+  });
+  assert.equal(foundText.status, 200);
+  assert.equal(foundText.data[0].id, katePrivate.events[0].id);
 
   const kateInbox = await api("/api/chat/search", {
     method: "POST",

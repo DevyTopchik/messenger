@@ -28,6 +28,11 @@ const editSchema = z.object({
   message: text,
 });
 
+const searchSchema = z.object({
+  chatId: z.coerce.number().int().positive("Не указан чат"),
+  query: z.string().trim().min(1, "Введите текст").max(80, "Запрос слишком длинный"),
+});
+
 const deleteSchema = z.object({
   id: z.coerce.number().int().positive("Не указано сообщение"),
 });
@@ -125,6 +130,14 @@ export function createMessageService({ chats, messages, config }) {
     };
   }
 
+  function find(userId, input) {
+    const data = parse(searchSchema, input);
+    requireMember(data.chatId, userId);
+    return messages
+      .search({ chatId: data.chatId, query: data.query, limit: 20 })
+      .map((message) => toMessageDto(message, userId, []));
+  }
+
   function remove(userId, input) {
     const data = parse(deleteSchema, input);
     const current = requireMessage(data.id);
@@ -162,5 +175,5 @@ export function createMessageService({ chats, messages, config }) {
     throw new AppError(404, "UNKNOWN_DESTINATION", "Неизвестный адрес");
   }
 
-  return { list, send, edit, remove, react, handleCommand };
+  return { list, find, send, edit, remove, react, handleCommand };
 }
