@@ -97,7 +97,7 @@ const Messages = ({
         <Message
           isDeleteMode={isDeleteMode}
           isEditMode={isEditMode}
-          key={index}
+          key={el.id ?? index}
           id={el.id}
           message={el}
           editIndex={editIndex}

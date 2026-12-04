@@ -5,6 +5,7 @@ import SendMessage from "./SendMessage";
 import TopBar from "./TopBar";
 import { fetchMessages } from "../api/messages";
 import { webSocketService } from "../api/wsservice";
+import { formatMessageTime } from "../utils/time";
 
 const RightPart = ({
   chat,
@@ -48,29 +49,19 @@ const RightPart = ({
         webSocketService.disconnect();
       };
     }
-  }, [u_id, chat?.chatId]);
+  }, [u_id]);
 
   const fetchMessagesCompApi = () => {
     if (chat?.chatId) {
       setLoadingMess(true);
       fetchMessages(u_id, chat.chatId, messPage)
         .then((data) => {
-          setUid(localStorage.getItem("u_id"));
           if (data.length) {
-            // console.log(data);
             const formattedMessages = data
-              .map((obj) => {
-                const date = new Date(obj.time);
-                const day = String(date.getDate()).padStart(2, "0");
-                const month = String(date.getMonth() + 1).padStart(2, "0");
-                const hours = String(date.getHours()).padStart(2, "0");
-                const minutes = String(date.getMinutes()).padStart(2, "0");
-
-                return {
-                  ...obj,
-                  time: `${day}.${month} ${hours}:${minutes}`,
-                };
-              })
+              .map((obj) => ({
+                ...obj,
+                time: formatMessageTime(obj.time),
+              }))
               .reverse();
 
             setMessages((prev) =>
@@ -84,6 +75,7 @@ const RightPart = ({
         })
         .catch(console.error)
         .finally(() => {
+          setUid(() => localStorage.getItem("u_id"));
           setSelectedMessagesIds([]);
           setLoadingMess(false);
         });
@@ -93,6 +85,9 @@ const RightPart = ({
   useEffect(() => {
     if (isSent) {
       setMessPage(1);
+      setTimeout(() => {
+        fetchMessagesCompApi();
+      }, 500);
       setIsSent(false);
     }
   }, [isSent]);
@@ -100,7 +95,7 @@ const RightPart = ({
   useEffect(() => {
     fetchMessagesCompApi();
     setMessPage(1);
-  }, [chat, isSent]);
+  }, [chat]);
 
   return (
     <div className="main-part">

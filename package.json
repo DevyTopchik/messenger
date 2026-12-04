@@ -21,7 +21,9 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "server": "npm --prefix server run dev",
+    "server:test": "npm --prefix server test"
   },
   "eslintConfig": {
     "extends": [

@@ -17,7 +17,7 @@ const RegistrationForm = ({ setIsRegPage }) => {
           e.target.reset();
         }
       })
-      .catch(e => alert(e))
+      .catch((error) => alert(error.message || "Не удалось зарегистрироваться"))
   };
 
   return (

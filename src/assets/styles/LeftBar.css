@@ -2,9 +2,13 @@
 
 .top-block {
   display: flex;
+  flex-direction: column;
+  height: auto;
+}
+
+.top-row {
+  display: flex;
   align-items: center;
-  justify-content: space-between;
-  height: 100px;
 }
 
 .current-user-icon {
@@ -24,9 +28,37 @@
 
 .chats {
   width: 100%;
-  height: calc(100% - 110px);
+  height: calc(100% - 168px);
   overflow-y: auto;
   overflow-x: hidden;
+}
+
+.top-row .input-chat {
+  flex: 1;
+  width: auto;
+}
+
+.open-chat {
+  display: flex;
+  gap: 8px;
+  padding: 0 10px 8px;
+}
+
+.open-chat input {
+  flex: 1;
+  height: 40px;
+  border: 0;
+  border-radius: 30px;
+  padding-left: 16px;
+}
+
+.open-chat button {
+  border: 0;
+  border-radius: 30px;
+  padding: 0 16px;
+  background: var(--s-color);
+  color: var(--white);
+  cursor: pointer;
 }
 
 .input-chat {
