@@ -4,19 +4,19 @@ import Chat from "./Chat";
 import Overlay from "./Overlay";
 import { getUserData } from "../api/get_user_data";
 import { openDirectChat } from "../api/open_chat";
+import { useSession } from "../session/SessionContext";
 
 const LeftBar = ({
-  u_id,
-  setActiveChatId,
+  onSelectChat,
   chats,
   activeChatId,
-  setIsLoginned,
   page,
   setPage,
   loadingChats,
   fetchChatsCompApi,
-  setUid,
+  presence,
 }) => {
+  const { token } = useSession();
   const [inputChatname, setInputChatname] = useState("");
   const [peerLogin, setPeerLogin] = useState("");
   const [isOverlayOnn, setIsOverlayOnn] = useState(false);
@@ -66,35 +66,33 @@ const LeftBar = ({
     const login = peerLogin.trim();
     if (!login) return;
 
-    openDirectChat(u_id, login)
+    openDirectChat(token, login)
       .then((chat) => {
         setPeerLogin("");
         setInputChatname("");
         setPage(1);
-        return fetchChatsCompApi("", 1).then(() => setActiveChatId(chat.chatId));
+        return fetchChatsCompApi("", 1).then(() => onSelectChat(chat.chatId));
       })
       .catch((error) => alert(error.message || "Не удалось открыть чат"));
   };
 
   useEffect(() => {
-    getUserData(u_id).then((data) => {
-      setUid(localStorage.getItem("u_id"));
+    getUserData(token).then((data) => {
       setIconUrl(data.iconUrl);
     });
-  }, [u_id]);
+  }, [token]);
 
   return (
     <div className="left-block">
       <Overlay
-        u_id={u_id}
         isOverlayOnn={isOverlayOnn}
         setIsOverlayOnn={setIsOverlayOnn}
-        setIsLoginned={setIsLoginned}
       />
 
       <div className="top-block">
         <div className="top-row">
         <img
+          alt=""
           src={iconUrl || require("../assets/images/images.png")}
           className="current-user-icon"
           onClick={() => {
@@ -132,9 +130,10 @@ const LeftBar = ({
           .map((el) => (
             <Chat
               active={el.chatId === activeChatId}
-              onSelect={setActiveChatId}
+              onSelect={onSelectChat}
               key={el.chatId}
               chat={el}
+              online={Boolean(presence[el.otherUserId])}
             />
           ))}
       </div>

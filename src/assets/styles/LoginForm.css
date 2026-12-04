@@ -5,43 +5,46 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100vh;
+  min-height: 100dvh;
   width: 100%;
-  background: var(--second-background-color);
+  padding: 24px 16px;
+  background: var(--background-color);
 }
 
-.beginner-form h2 {
+.beginner-form h2,
+.auth-lead {
   color: var(--white);
-  margin-bottom: 10px;
-  font-size: x-large;
+  text-align: center;
+}
+
+.auth-lead {
+  max-width: 440px;
+  margin: 0 0 18px;
+  opacity: 0.9;
 }
 
 .beginner-form form {
   display: flex;
   flex-direction: column;
-
-  background: var(--second-background-color);
-  border: 1px var(--white) solid;
-  border-radius: 35px;
+  gap: 12px;
+  width: min(420px, 100%);
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 28px;
 }
 
-.beginner-form form * {
-  padding: 7px;
-  margin: 30px;
-  border-radius: 35px;
-  border: 0px;
+.beginner-form form input,
+.beginner-form form button {
+  height: 48px;
+  border-radius: 999px;
+  border: 0;
+  padding: 0 16px;
 }
 
 .beginner-form form button {
-  background: var(--fourth-background-color);
-  border: 1px solid var(--white);
+  background: var(--s-color);
   color: var(--white);
-  transition: all 1s ease-in-out;
-}
-
-.beginner-form form button:hover {
-  background: var(--button-hover);
-  transform: scale(1.1);
 }
 
 .underForm {

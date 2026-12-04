@@ -20,5 +20,12 @@ export function chatRoutes(services) {
     })
   );
 
+  router.post(
+    "/read",
+    asyncHandler(async (req, res) => {
+      res.json(services.chat.markRead(req.user.id, req.body));
+    })
+  );
+
   return router;
 }

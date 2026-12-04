@@ -1,49 +1,59 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { IoSend } from "react-icons/io5";
 import "../assets/styles/SendMessage.css";
 import { webSocketService } from "../api/wsservice";
 
 const SendMessage = ({ setIsSent, chatId }) => {
   const [currentMessage, setCurrentMessage] = useState("");
+  const typingTimer = useRef(null);
+
+  const signalTyping = (active) => {
+    if (!chatId) return;
+    webSocketService.typing(chatId, active).catch(() => {});
+  };
 
   const sendCurrentMessage = () => {
-    if (currentMessage.trim() !== "") {
-      const obj = {
-        chatId: chatId,
+    if (currentMessage.trim() === "" || !chatId) return;
+    clearTimeout(typingTimer.current);
+    signalTyping(false);
+    webSocketService
+      .sendMessage({
+        chatId,
         message: currentMessage,
         time: new Date(),
         isFrom: true,
-      };
-
-      webSocketService
-        .sendMessage(obj)
-        .then(() => {
-          setIsSent(true);
-          setCurrentMessage("");
-        })
-        .catch(console.error);
-    }
+      })
+      .then(() => {
+        setIsSent(true);
+        setCurrentMessage("");
+      })
+      .catch(console.error);
   };
 
   return (
-    <div className="send-message">
+    <form
+      className="send-message"
+      onSubmit={(event) => {
+        event.preventDefault();
+        sendCurrentMessage();
+      }}
+    >
       <input
         type="text"
         value={currentMessage}
-        onChange={(e) => setCurrentMessage(e.target.value)}
-        placeholder="Введите сообщение"
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            sendCurrentMessage();
-          }
+        onChange={(event) => {
+          const value = event.target.value;
+          setCurrentMessage(value);
+          signalTyping(value.trim() !== "");
+          clearTimeout(typingTimer.current);
+          typingTimer.current = setTimeout(() => signalTyping(false), 1200);
         }}
+        placeholder="Сообщение"
       />
-      <IoSend
-        className="send"
-        style={{ width: 30, height: 30 }}
-        onClick={sendCurrentMessage}
-      />
-    </div>
+      <button type="submit" className="send" aria-label="Отправить">
+        <IoSend />
+      </button>
+    </form>
   );
 };
 

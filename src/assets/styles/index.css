@@ -1,18 +1,37 @@
-@import url("https://fonts.googleapis.com/css2?family=Boldonse&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap");
+@import url("./colors.css");
+@import url("https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap");
 
-* {
-  font-family: "Inter", sans-serif;
-  font-optical-sizing: auto;
-  font-size: 18px;
-  font-style: normal;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
 }
 
 body {
   margin: 0;
-  padding: 0;
+  font-family: Inter, sans-serif;
+  font-size: 16px;
+  color: var(--text-color);
+  background: #120c1c;
 }
 
-body * {
-  margin: 0;
-  padding: 0;
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+img {
+  display: block;
+  object-fit: cover;
 }

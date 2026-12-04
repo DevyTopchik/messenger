@@ -230,6 +230,8 @@ test("auth, direct chats and STOMP deliveries", async (t) => {
   assert.equal(found.data.chats.length, 1);
   assert.equal(found.data.chats[0].chatId, chatId);
   assert.equal(found.data.chats[0].photoUrl, null);
+  assert.equal(found.data.chats[0].otherUserId, kate.data.id);
+  assert.equal(found.data.chats[0].unreadCount, 0);
 
   const bobSocket = await connect(bobSession.data.accessToken);
   const kateSocket = await connect(kateSession.data.accessToken);
@@ -239,6 +241,8 @@ test("auth, direct chats and STOMP deliveries", async (t) => {
   const kateEdited = track(kateSocket, "/user/queue/message-edited");
   const bobDeleted = track(bobSocket, "/user/queue/message-deleted");
   const kateDeleted = track(kateSocket, "/user/queue/message-deleted");
+  const bobPresence = track(bobSocket, "/user/queue/presence");
+  const kateTyping = track(kateSocket, "/user/queue/typing");
   await Promise.all([
     bobPrivate.ready,
     katePrivate.ready,
@@ -246,7 +250,23 @@ test("auth, direct chats and STOMP deliveries", async (t) => {
     kateEdited.ready,
     bobDeleted.ready,
     kateDeleted.ready,
+    bobPresence.ready,
+    kateTyping.ready,
   ]);
+
+  bobSocket.publish({ destination: "/app/sync", body: "{}" });
+  await waitUntil(
+    () => bobPresence.events.some((event) => event.login === "kate" && event.online),
+    "presence snapshot"
+  );
+
+  bobSocket.publish({
+    destination: "/app/typing",
+    body: JSON.stringify({ chatId, active: true }),
+  });
+  await waitUntil(() => kateTyping.events.length === 1, "typing");
+  assert.equal(kateTyping.events[0].active, true);
+  assert.equal(kateTyping.events[0].login, "bob");
 
   bobSocket.publish({
     destination: "/app/addNewMessage",
@@ -261,6 +281,26 @@ test("auth, direct chats and STOMP deliveries", async (t) => {
   assert.equal(katePrivate.events[0].isFrom, false);
   assert.equal(katePrivate.events[0].message, "Привет, Kate");
   assert.equal(katePrivate.events[0].chatId, chatId);
+
+  const kateInbox = await api("/api/chat/search", {
+    method: "POST",
+    token: kateSession.data.accessToken,
+    body: { page: 1, chatName: "" },
+  });
+  assert.equal(kateInbox.data.chats[0].lastMessage, "Привет, Kate");
+  assert.equal(kateInbox.data.chats[0].unreadCount, 1);
+  const read = await api("/api/chat/read", {
+    method: "POST",
+    token: kateSession.data.accessToken,
+    body: { chatId },
+  });
+  assert.equal(read.status, 200);
+  const kateRead = await api("/api/chat/search", {
+    method: "POST",
+    token: kateSession.data.accessToken,
+    body: { page: 1, chatName: "" },
+  });
+  assert.equal(kateRead.data.chats[0].unreadCount, 0);
 
   const history = await api("/api/message/getMessage", {
     method: "POST",

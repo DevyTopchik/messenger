@@ -1,35 +1,26 @@
 import React from "react";
 import "../assets/styles/LoginForm.css";
 import { logInFetch } from "../api/log_in";
+import { useSession } from "../session/SessionContext";
 
-const LoginForm = ({
-  setIsLoginned,
-  setUid,
-  setIsRegPage,
-  setIsResetPasswordPage,
-}) => {
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const formData = new FormData(e.target);
+const LoginForm = ({ setIsRegPage, setIsResetPasswordPage }) => {
+  const { login } = useSession();
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    const formData = new FormData(event.target);
 
     logInFetch(formData)
-      .then((data) => {
-        setIsLoginned(true);
+      .then((data) => login(data.accessToken, data.refreshToken))
+      .catch((error) => alert(error.message || "Не удалось войти"));
 
-        console.log(data);
-        localStorage.setItem("isLoginned", true);
-        localStorage.setItem("u_id", data.accessToken);
-        localStorage.setItem("refreshToken", data.refreshToken);
-        setUid(data.accessToken);
-      })
-      .catch((e) => alert(e.message));
-
-    e.target.reset();
+    event.target.reset();
   };
 
   return (
     <div className="beginner-form">
       <h2>Вход</h2>
+      <p className="auth-lead">Локальный мессенджер. Демо: demo / demo1234</p>
       <form onSubmit={handleSubmit}>
         <input
           type="text"

@@ -1,103 +1,78 @@
 @import url("./colors.css");
 
+.left-block {
+  display: flex;
+  flex-direction: column;
+  width: min(390px, 100%);
+  height: 100%;
+  flex: none;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+
 .top-block {
   display: flex;
   flex-direction: column;
-  height: auto;
+  gap: 8px;
+  padding: 14px 14px 8px;
 }
 
 .top-row {
   display: flex;
   align-items: center;
+  gap: 10px;
 }
 
 .current-user-icon {
-  width: 90px;
-  height: auto;
-  color: var(-white);
-  border: 1px solid var(--black);
-  border-radius: 50px;
-  margin: 5px 10px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  cursor: pointer;
+  flex: none;
 }
 
-.left-block {
-  height: calc(100% - 10px);
-  width: 500px;
-  background: var(--third-background-color);
-}
-
-.chats {
+.input-chat,
+.open-chat input {
   width: 100%;
-  height: calc(100% - 168px);
-  overflow-y: auto;
-  overflow-x: hidden;
+  height: 42px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 16px;
+  background: var(--white);
+  color: var(--black);
 }
 
 .top-row .input-chat {
   flex: 1;
-  width: auto;
+  margin: 0;
 }
 
 .open-chat {
   display: flex;
   gap: 8px;
-  padding: 0 10px 8px;
-}
-
-.open-chat input {
-  flex: 1;
-  height: 40px;
-  border: 0;
-  border-radius: 30px;
-  padding-left: 16px;
 }
 
 .open-chat button {
   border: 0;
-  border-radius: 30px;
-  padding: 0 16px;
+  border-radius: 999px;
+  padding: 0 14px;
   background: var(--s-color);
   color: var(--white);
-  cursor: pointer;
+  white-space: nowrap;
 }
 
-.input-chat {
-  width: 94%;
-  height: 50px;
-  padding-left: 20px;
-  margin: 10px;
-  border-radius: 30px;
-  border: 0;
+.chats {
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: 12px;
 }
 
 .chats::-webkit-scrollbar {
-  width: 5px;
-  background-color: var(--white);
+  width: 6px;
 }
+
 .chats::-webkit-scrollbar-thumb {
   background: var(--s-color);
-  border-radius: 4px;
-}
-
-@media (max-width: 1000px) {
-  .left-block {
-    width: 50%;
-  }
-}
-
-@media (max-width: 710px) {
-  .left-block {
-    width: 60%;
-  }
-}
-
-@media (max-width: 500px) {
-  .left-block {
-    display: block;
-    width: 100%;
-  }
-
-  .left-block.not-active {
-    display: none;
-  }
+  border-radius: 99px;
 }
