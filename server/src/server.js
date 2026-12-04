@@ -45,9 +45,10 @@ export async function createServer(config) {
     res.json({ ok: true });
   });
   app.use("/uploads", express.static(config.uploadDir));
+  const publisher = { send() {} };
   app.use("/api/auth", authRoutes(services, upload, config));
   app.use("/api/user", userRoutes(services, upload, config));
-  app.use("/api/chat", chatRoutes(services));
+  app.use("/api/chat", chatRoutes(services, (delivery) => publisher.send(delivery)));
   app.use("/api/message", messageRoutes(services));
   app.use((req, res) => {
     res.status(404).json({ message: "Маршрут не найден", code: "NOT_FOUND" });
@@ -97,6 +98,7 @@ export async function createServer(config) {
       for (const delivery of result.deliveries) publishDelivery(delivery);
     },
   });
+  publisher.send = publishDelivery;
 
   const runtime = {
     app,

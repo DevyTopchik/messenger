@@ -1,3 +1,13 @@
+const MESSAGE_COLUMNS = `
+  m.id, m.chat_id, m.sender_id, m.body, m.created_at, m.edited_at, m.deleted_at,
+  m.reply_to_message_id, r.body AS reply_body, r.deleted_at AS reply_deleted_at
+`;
+
+const MESSAGE_FROM = `
+  FROM messages m
+  LEFT JOIN messages r ON r.id = m.reply_to_message_id
+`;
+
 function mapMessage(row) {
   if (!row) return null;
   return {
@@ -8,24 +18,38 @@ function mapMessage(row) {
     createdAt: row.created_at,
     editedAt: row.edited_at,
     deletedAt: row.deleted_at,
+    replyToMessageId: row.reply_to_message_id ? Number(row.reply_to_message_id) : null,
+    replyBody: row.reply_body,
+    replyDeletedAt: row.reply_deleted_at,
   };
+}
+
+function summarizeReactions(rows, viewerId) {
+  const byEmoji = new Map();
+  for (const row of rows) {
+    const current = byEmoji.get(row.emoji) || { emoji: row.emoji, count: 0, mine: false };
+    current.count += 1;
+    if (Number(row.user_id) === viewerId) current.mine = true;
+    byEmoji.set(row.emoji, current);
+  }
+  return [...byEmoji.values()];
 }
 
 export function createMessageRepository(db) {
   const insert = db.prepare(`
-    INSERT INTO messages (chat_id, sender_id, body, created_at)
-    VALUES (?, ?, ?, ?)
+    INSERT INTO messages (chat_id, sender_id, body, created_at, reply_to_message_id)
+    VALUES (?, ?, ?, ?, ?)
   `);
   const byId = db.prepare(`
-    SELECT id, chat_id, sender_id, body, created_at, edited_at, deleted_at
-    FROM messages
-    WHERE id = ?
+    SELECT ${MESSAGE_COLUMNS}
+    ${MESSAGE_FROM}
+    WHERE m.id = ?
   `);
   const page = db.prepare(`
-    SELECT id, chat_id, sender_id, body, created_at, edited_at, deleted_at
-    FROM messages
-    WHERE chat_id = ? AND deleted_at IS NULL
-    ORDER BY created_at DESC, id DESC
+    SELECT ${MESSAGE_COLUMNS}
+    ${MESSAGE_FROM}
+    WHERE m.chat_id = ? AND m.deleted_at IS NULL
+    ORDER BY m.created_at DESC, m.id DESC
     LIMIT ? OFFSET ?
   `);
   const edit = db.prepare(`
@@ -38,10 +62,22 @@ export function createMessageRepository(db) {
     SET deleted_at = ?
     WHERE id = ? AND deleted_at IS NULL
   `);
+  const currentReaction = db.prepare(`
+    SELECT emoji FROM message_reactions WHERE message_id = ? AND user_id = ?
+  `);
+  const insertReaction = db.prepare(`
+    INSERT INTO message_reactions (message_id, user_id, emoji) VALUES (?, ?, ?)
+  `);
+  const updateReaction = db.prepare(`
+    UPDATE message_reactions SET emoji = ? WHERE message_id = ? AND user_id = ?
+  `);
+  const deleteReaction = db.prepare(`
+    DELETE FROM message_reactions WHERE message_id = ? AND user_id = ?
+  `);
 
   return {
-    insert({ chatId, senderId, body, createdAt }) {
-      const result = insert.run(chatId, senderId, body, createdAt);
+    insert({ chatId, senderId, body, createdAt, replyToMessageId = null }) {
+      const result = insert.run(chatId, senderId, body, createdAt, replyToMessageId);
       return this.findById(Number(result.lastInsertRowid));
     },
 
@@ -62,6 +98,31 @@ export function createMessageRepository(db) {
     softDelete(id, deletedAt) {
       const result = remove.run(deletedAt, id);
       return result.changes > 0;
+    },
+
+    reactionsFor(messageIds, viewerId) {
+      const grouped = new Map(messageIds.map((id) => [id, []]));
+      if (!messageIds.length) return grouped;
+      const marks = messageIds.map(() => "?").join(", ");
+      const rows = db
+        .prepare(
+          `SELECT message_id, user_id, emoji FROM message_reactions WHERE message_id IN (${marks})`
+        )
+        .all(...messageIds);
+      for (const row of rows) {
+        grouped.get(Number(row.message_id)).push(row);
+      }
+      for (const [id, list] of grouped) {
+        grouped.set(id, summarizeReactions(list, viewerId));
+      }
+      return grouped;
+    },
+
+    toggleReaction(messageId, userId, emoji) {
+      const current = currentReaction.get(messageId, userId);
+      if (!current) insertReaction.run(messageId, userId, emoji);
+      else if (current.emoji === emoji) deleteReaction.run(messageId, userId);
+      else updateReaction.run(emoji, messageId, userId);
     },
   };
 }

@@ -2,7 +2,7 @@ import express from "express";
 import { asyncHandler } from "../asyncHandler.js";
 import { requireUser } from "./userRoutes.js";
 
-export function chatRoutes(services) {
+export function chatRoutes(services, publish) {
   const router = express.Router();
   router.use(requireUser(services.auth));
 
@@ -23,7 +23,13 @@ export function chatRoutes(services) {
   router.post(
     "/read",
     asyncHandler(async (req, res) => {
-      res.json(services.chat.markRead(req.user.id, req.body));
+      const result = services.chat.markRead(req.user.id, req.body);
+      for (const delivery of result.deliveries) publish(delivery);
+      res.json({
+        ok: result.ok,
+        chatId: result.chatId,
+        lastReadMessageId: result.lastReadMessageId,
+      });
     })
   );
 

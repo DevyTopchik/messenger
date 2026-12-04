@@ -25,6 +25,11 @@ const RightPart = ({
   const [messages, setMessages] = useState([]);
   const [loadingMess, setLoadingMess] = useState(true);
   const [typing, setTyping] = useState(false);
+  const [reply, setReply] = useState(null);
+
+  useEffect(() => {
+    setReply(null);
+  }, [chat?.chatId]);
 
   useEffect(() => {
     const chatId = chat?.chatId;
@@ -44,11 +49,18 @@ const RightPart = ({
       if (event.chatId !== chatId) return;
       setTyping(Boolean(event.active));
     });
+    const offReaction = webSocketService.on("reaction", (event) => {
+      if (event.chatId !== chatId) return;
+      setMessages((prev) =>
+        prev.map((item) => (item.id === event.messageId ? { ...item, reactions: event.reactions } : item))
+      );
+    });
     return () => {
       offPrivate();
       offEdited();
       offDeleted();
       offTyping();
+      offReaction();
     };
   }, [chat?.chatId, token]);
 
@@ -145,9 +157,16 @@ const RightPart = ({
         fetchMessagesCompApi={fetchMessagesCompApi}
         loadingMess={loadingMess}
         typing={typing}
+        peerRead={Number(chat.peerLastReadMessageId || 0)}
+        onReply={setReply}
       />
 
-      <SendMessage chatId={chat?.chatId} setIsSent={setIsSent} />
+      <SendMessage
+        chatId={chat?.chatId}
+        setIsSent={setIsSent}
+        reply={reply}
+        onClearReply={() => setReply(null)}
+      />
     </div>
   );
 };

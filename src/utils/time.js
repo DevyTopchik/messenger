@@ -8,3 +8,13 @@ export function formatMessageTime(value) {
   const minutes = String(date.getMinutes()).padStart(2, "0");
   return `${day}.${month} ${hours}:${minutes}`;
 }
+
+export function formatDayLabel(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const start = (item) => new Date(item.getFullYear(), item.getMonth(), item.getDate()).getTime();
+  const diff = Math.round((start(new Date()) - start(date)) / 86400000);
+  if (diff === 0) return "Сегодня";
+  if (diff === 1) return "Вчера";
+  return date.toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+}

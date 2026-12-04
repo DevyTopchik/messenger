@@ -23,6 +23,8 @@ class WebSocketService {
       deleted: new Set(),
       typing: new Set(),
       presence: new Set(),
+      read: new Set(),
+      reaction: new Set(),
     };
     this.token = "";
   }
@@ -76,6 +78,12 @@ class WebSocketService {
       presence: this.client.subscribe("/user/queue/presence", (frame) => {
         this.emit("presence", JSON.parse(frame.body));
       }),
+      read: this.client.subscribe("/user/queue/read", (frame) => {
+        this.emit("read", JSON.parse(frame.body));
+      }),
+      reaction: this.client.subscribe("/user/queue/reaction", (frame) => {
+        this.emit("reaction", JSON.parse(frame.body));
+      }),
     };
   }
 
@@ -102,6 +110,10 @@ class WebSocketService {
 
   typing(chatId, active) {
     return this.publish("/app/typing", { chatId, active });
+  }
+
+  react(messageId, emoji) {
+    return this.publish("/app/react", { messageId, emoji });
   }
 
   publish(destination, body) {
