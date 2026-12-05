@@ -37,6 +37,16 @@ const deleteSchema = z.object({
   id: z.coerce.number().int().positive("Не указано сообщение"),
 });
 
+const locateSchema = z.object({
+  chatId: z.coerce.number().int().positive("Не указан чат"),
+  messageId: z.coerce.number().int().positive("Не указано сообщение"),
+});
+
+const forwardSchema = z.object({
+  messageId: z.coerce.number().int().positive("Не указано сообщение"),
+  toChatId: z.coerce.number().int().positive("Не указан чат"),
+});
+
 const REACTIONS = ["❤️", "👍", "😂", "🔥", "👀"];
 
 const reactSchema = z.object({
@@ -52,7 +62,7 @@ function fanout(memberIds, destination, payloadFor) {
   }));
 }
 
-export function createMessageService({ chats, messages, config }) {
+export function createMessageService({ chats, messages, users, config }) {
   function requireMember(chatId, userId) {
     if (!chats.isMember(chatId, userId)) {
       throw new AppError(404, "CHAT_NOT_FOUND", "Чат не найден");
@@ -130,6 +140,38 @@ export function createMessageService({ chats, messages, config }) {
     };
   }
 
+  function locate(userId, input) {
+    const data = parse(locateSchema, input);
+    requireMember(data.chatId, userId);
+    const message = requireMessage(data.messageId);
+    if (message.chatId !== data.chatId) {
+      throw new AppError(404, "MESSAGE_NOT_FOUND", "Сообщение не найдено");
+    }
+    const newer = messages.countNewer(data.chatId, message.id);
+    return { number: Math.floor(newer / config.pageSize) + 1, messageId: message.id };
+  }
+
+  function forward(userId, input) {
+    const data = parse(forwardSchema, input);
+    const source = requireMessage(data.messageId);
+    requireMember(source.chatId, userId);
+    if (data.toChatId === source.chatId) {
+      throw new AppError(400, "BAD_FORWARD", "Выберите другой диалог");
+    }
+    const memberIds = requireMember(data.toChatId, userId);
+    const author = users.findById(source.senderId);
+    const message = messages.insert({
+      chatId: data.toChatId,
+      senderId: userId,
+      body: source.body,
+      createdAt: new Date().toISOString(),
+      forwardedFrom: source.forwardedFrom || author?.login || "удалён",
+    });
+    return {
+      deliveries: fanout(memberIds, "/user/queue/private", (memberId) => present(message, memberId)),
+    };
+  }
+
   function find(userId, input) {
     const data = parse(searchSchema, input);
     requireMember(data.chatId, userId);
@@ -172,8 +214,9 @@ export function createMessageService({ chats, messages, config }) {
     if (destination === "/app/editMessage") return edit(userId, body);
     if (destination === "/app/deleteMessage") return remove(userId, body);
     if (destination === "/app/react") return react(userId, body);
+    if (destination === "/app/forward") return forward(userId, body);
     throw new AppError(404, "UNKNOWN_DESTINATION", "Неизвестный адрес");
   }
 
-  return { list, find, send, edit, remove, react, handleCommand };
+  return { list, find, locate, send, edit, remove, react, forward, handleCommand };
 }

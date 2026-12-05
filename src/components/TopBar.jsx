@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { FaEdit } from "react-icons/fa";
 import { GoTrash } from "react-icons/go";
-import { MdKeyboardArrowLeft, MdPushPin, MdSearch } from "react-icons/md";
+import { MdKeyboardArrowLeft, MdNotifications, MdNotificationsOff, MdPushPin, MdSearch, MdStar } from "react-icons/md";
 import "../assets/styles/TopBar.css";
 
 const TopBar = ({
@@ -17,6 +17,10 @@ const TopBar = ({
   onToggleSearch,
   pinned,
   onTogglePin,
+  muted,
+  onToggleMute,
+  starsOpen,
+  onToggleStars,
 }) => {
   const [isHoveredDelete, setIsHoveredDelete] = useState(false);
   const [isHoveredRedact, setIsHoveredRedact] = useState(false);
@@ -86,6 +90,24 @@ const TopBar = ({
           aria-pressed={pinned}
         >
           <MdPushPin />
+        </button>
+        <button
+          type="button"
+          className={`icon-button ${muted ? "active" : ""}`}
+          onClick={onToggleMute}
+          aria-label={muted ? "Включить уведомления" : "Заглушить чат"}
+          aria-pressed={muted}
+        >
+          {muted ? <MdNotificationsOff /> : <MdNotifications />}
+        </button>
+        <button
+          type="button"
+          className={`icon-button ${starsOpen ? "active" : ""}`}
+          onClick={onToggleStars}
+          aria-label="Избранные сообщения"
+          aria-pressed={starsOpen}
+        >
+          <MdStar />
         </button>
         {selectedMessagesIds.length === 1 && selectedMessagesIds[0]?.isFrom ? (
           <FaEdit

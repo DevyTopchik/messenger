@@ -25,10 +25,6 @@ const Messages = ({
   setSelectedMessagesIds,
   setIsDeleteMode,
   chat,
-  messPage,
-  setMessPage,
-  fetchMessagesCompApi,
-  loadingMess,
   isSent,
   typing,
   peerRead,
@@ -36,6 +32,13 @@ const Messages = ({
   entryUnread = 0,
   highlight = "",
   highlightId = null,
+  onReveal,
+  onForward,
+  onToggleStar,
+  starredIds = [],
+  onLoadOlder,
+  onJumpLatest,
+  scrollToken = 0,
 }) => {
   const [editIndex, setEditIndex] = useState(-1);
   const messagesEndRef = useRef(null);
@@ -63,23 +66,35 @@ const Messages = ({
     setSelectedMessagesIds([]);
   };
 
+  const loadingOlder = useRef(false);
+  const loadOlderRef = useRef(onLoadOlder);
+  loadOlderRef.current = onLoadOlder;
+
   useEffect(() => {
     const container = messContainerRef.current;
-    if (!container) return;
+    if (!container) return undefined;
 
     const handleScroll = () => {
-      if (container.scrollTop === 0 && !loadingMess && !isInitialLoad) {
-        setMessPage((prev) => prev + 1);
-        container.scrollTop =
-          container.scrollHeight - container.clientHeight * messPage;
-      }
       const distance = container.scrollHeight - container.scrollTop - container.clientHeight;
       setAwayFromBottom(distance > 120);
+      if (container.scrollTop > 24 || loadingOlder.current || isInitialLoad || !messages.length) return;
+      loadingOlder.current = true;
+      const before = container.scrollHeight;
+      Promise.resolve(loadOlderRef.current?.())
+        .then((added) => {
+          if (added && messContainerRef.current) {
+            messContainerRef.current.scrollTop = messContainerRef.current.scrollHeight - before;
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          loadingOlder.current = false;
+        });
     };
 
     container.addEventListener("scroll", handleScroll);
     return () => container.removeEventListener("scroll", handleScroll);
-  }, [loadingMess, isInitialLoad]);
+  }, [isInitialLoad, messages.length]);
 
   useEffect(() => {
     if (isInitialLoad && messages.length > 0) {
@@ -103,8 +118,9 @@ const Messages = ({
   }, [isEditMode]);
 
   useEffect(() => {
-    fetchMessagesCompApi();
-  }, [messPage]);
+    if (!scrollToken) return;
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [scrollToken, messages]);
 
   useEffect(() => {
     if (isDeleteMode && selectedMessagesIds.length > 0) {
@@ -140,6 +156,10 @@ const Messages = ({
               grouped={grouped}
               highlight={highlight}
               highlighted={highlightId === el.id}
+              onReveal={onReveal}
+              onForward={onForward}
+              onToggleStar={onToggleStar}
+              starred={starredIds.includes(el.id)}
             />
           </React.Fragment>
         );
@@ -155,7 +175,7 @@ const Messages = ({
         <button
           type="button"
           className="jump-latest"
-          onClick={() => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })}
+          onClick={() => (onJumpLatest ? onJumpLatest() : messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }))}
         >
           Вниз
         </button>

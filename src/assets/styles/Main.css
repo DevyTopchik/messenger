@@ -6,6 +6,23 @@
   width: 100%;
   background: var(--background-color);
   overflow: hidden;
+  position: relative;
+}
+
+.link-down {
+  position: absolute;
+  z-index: 6;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(440px, calc(100% - 24px));
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 13px;
+  text-align: center;
+  box-shadow: var(--shadow);
 }
 
 .main-part,

@@ -14,6 +14,7 @@ export function toMessageDto(message, viewerId, reactions = []) {
     time: message.createdAt,
     createdAt: message.createdAt,
     editedAt: message.editedAt,
+    forwardedFrom: message.forwardedFrom || null,
     isFrom: message.senderId === viewerId,
     reply,
     reactions,

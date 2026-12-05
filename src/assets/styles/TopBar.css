@@ -80,4 +80,9 @@
   .arrow-back {
     display: flex;
   }
+
+  .options-panel {
+    max-width: 46vw;
+    overflow-x: auto;
+  }
 }

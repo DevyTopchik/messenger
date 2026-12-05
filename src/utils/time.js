@@ -9,6 +9,15 @@ export function formatMessageTime(value) {
   return `${day}.${month} ${hours}:${minutes}`;
 }
 
+export function formatListTime(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  if (formatDayLabel(value) === "Сегодня") return `${hours}:${minutes}`;
+  return formatMessageTime(value);
+}
+
 export function formatDayLabel(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";

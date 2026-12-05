@@ -34,7 +34,13 @@ export default function MessageText({ text, highlight = "" }) {
     const href = raw.replace(/[),.!?]+$/, "");
     const trailing = raw.slice(href.length);
     nodes.push(
-      <a key={`u${key}`} href={href} target="_blank" rel="noreferrer">
+      <a
+        key={`u${key}`}
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        onClick={(event) => event.stopPropagation()}
+      >
         {href}
       </a>
     );

@@ -5,20 +5,23 @@ import { webSocketService } from "../api/wsservice";
 
 const draftKey = (chatId) => `draft:${chatId}`;
 
-const SendMessage = ({ setIsSent, chatId, reply, onClearReply }) => {
+const SendMessage = ({ setIsSent, chatId, reply, onClearReply, onEditLast, connected = true }) => {
   const [currentMessage, setCurrentMessage] = useState("");
   const [launching, setLaunching] = useState(false);
+  const [sendError, setSendError] = useState("");
   const typingTimer = useRef(null);
   const launchTimer = useRef(null);
 
   useEffect(() => {
     setCurrentMessage(chatId ? localStorage.getItem(draftKey(chatId)) || "" : "");
+    setSendError("");
   }, [chatId]);
 
   useEffect(() => {
     if (!chatId) return undefined;
     if (currentMessage) localStorage.setItem(draftKey(chatId), currentMessage);
     else localStorage.removeItem(draftKey(chatId));
+    window.dispatchEvent(new CustomEvent("messenger:draft", { detail: { chatId, text: currentMessage } }));
     return undefined;
   }, [chatId, currentMessage]);
 
@@ -29,9 +32,14 @@ const SendMessage = ({ setIsSent, chatId, reply, onClearReply }) => {
 
   const sendCurrentMessage = () => {
     if (currentMessage.trim() === "" || !chatId) return;
+    if (!connected) {
+      setSendError("Нет соединения");
+      return;
+    }
     clearTimeout(typingTimer.current);
     signalTyping(false);
     setLaunching(true);
+    setSendError("");
     clearTimeout(launchTimer.current);
     launchTimer.current = setTimeout(() => setLaunching(false), 680);
     webSocketService
@@ -46,9 +54,10 @@ const SendMessage = ({ setIsSent, chatId, reply, onClearReply }) => {
         setIsSent(true);
         setCurrentMessage("");
         localStorage.removeItem(draftKey(chatId));
+        window.dispatchEvent(new CustomEvent("messenger:draft", { detail: { chatId, text: "" } }));
         onClearReply?.();
       })
-      .catch(console.error);
+      .catch(() => setSendError("Не удалось отправить"));
   };
 
   return (
@@ -76,10 +85,15 @@ const SendMessage = ({ setIsSent, chatId, reply, onClearReply }) => {
               event.preventDefault();
               onClearReply?.();
             }
+            if (event.key === "ArrowUp" && !currentMessage.trim() && !reply) {
+              event.preventDefault();
+              onEditLast?.();
+            }
           }}
           onChange={(event) => {
             const value = event.target.value;
             setCurrentMessage(value);
+            setSendError("");
             signalTyping(value.trim() !== "");
             clearTimeout(typingTimer.current);
             typingTimer.current = setTimeout(() => signalTyping(false), 1200);
@@ -90,6 +104,7 @@ const SendMessage = ({ setIsSent, chatId, reply, onClearReply }) => {
           <IoSend />
         </button>
       </form>
+      {sendError ? <p className="send-error">{sendError}</p> : null}
     </div>
   );
 };

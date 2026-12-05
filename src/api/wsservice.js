@@ -25,6 +25,7 @@ class WebSocketService {
       presence: new Set(),
       read: new Set(),
       reaction: new Set(),
+      connection: new Set(),
     };
     this.token = "";
   }
@@ -37,6 +38,13 @@ class WebSocketService {
     this.client.onConnect = () => {
       this.bindQueues();
       this.publish("/app/sync", {}).catch(() => {});
+      this.emit("connection", { online: true });
+    };
+    this.client.onDisconnect = () => {
+      this.emit("connection", { online: false });
+    };
+    this.client.onWebSocketClose = () => {
+      this.emit("connection", { online: false });
     };
     this.client.onStompError = (frame) => {
       console.error("STOMP error:", frame.headers.message);
@@ -114,6 +122,10 @@ class WebSocketService {
 
   react(messageId, emoji) {
     return this.publish("/app/react", { messageId, emoji });
+  }
+
+  forward(messageId, toChatId) {
+    return this.publish("/app/forward", { messageId, toChatId });
   }
 
   publish(destination, body) {
