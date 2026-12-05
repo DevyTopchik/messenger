@@ -75,3 +75,44 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.sheet-empty {
+  margin: 8px 16px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.forward-sheet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 12px 0;
+}
+
+.forward-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.forward-head button,
+.forward-sheet > button {
+  border: 0;
+  border-radius: 999px;
+  background: var(--row);
+  color: var(--ink);
+}
+
+.forward-head button {
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  font-size: 20px;
+}
+
+.forward-sheet > button {
+  padding: 8px 12px;
+}

@@ -2,7 +2,7 @@ import { containsPattern } from "../domain/login.js";
 
 const MESSAGE_COLUMNS = `
   m.id, m.chat_id, m.sender_id, m.body, m.created_at, m.edited_at, m.deleted_at,
-  m.reply_to_message_id, r.body AS reply_body, r.deleted_at AS reply_deleted_at
+  m.reply_to_message_id, m.forwarded_from, r.body AS reply_body, r.deleted_at AS reply_deleted_at
 `;
 
 const MESSAGE_FROM = `
@@ -21,6 +21,7 @@ function mapMessage(row) {
     editedAt: row.edited_at,
     deletedAt: row.deleted_at,
     replyToMessageId: row.reply_to_message_id ? Number(row.reply_to_message_id) : null,
+    forwardedFrom: row.forwarded_from || null,
     replyBody: row.reply_body,
     replyDeletedAt: row.reply_deleted_at,
   };
@@ -39,8 +40,13 @@ function summarizeReactions(rows, viewerId) {
 
 export function createMessageRepository(db) {
   const insert = db.prepare(`
-    INSERT INTO messages (chat_id, sender_id, body, created_at, reply_to_message_id)
-    VALUES (?, ?, ?, ?, ?)
+    INSERT INTO messages (chat_id, sender_id, body, created_at, reply_to_message_id, forwarded_from)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `);
+  const newerCount = db.prepare(`
+    SELECT COUNT(*) AS total
+    FROM messages
+    WHERE chat_id = ? AND deleted_at IS NULL AND id > ?
   `);
   const byId = db.prepare(`
     SELECT ${MESSAGE_COLUMNS}
@@ -85,9 +91,13 @@ export function createMessageRepository(db) {
   `);
 
   return {
-    insert({ chatId, senderId, body, createdAt, replyToMessageId = null }) {
-      const result = insert.run(chatId, senderId, body, createdAt, replyToMessageId);
+    insert({ chatId, senderId, body, createdAt, replyToMessageId = null, forwardedFrom = null }) {
+      const result = insert.run(chatId, senderId, body, createdAt, replyToMessageId, forwardedFrom);
       return this.findById(Number(result.lastInsertRowid));
+    },
+
+    countNewer(chatId, messageId) {
+      return Number(newerCount.get(chatId, messageId).total);
     },
 
     findById(id) {

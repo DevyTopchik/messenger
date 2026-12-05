@@ -294,6 +294,13 @@ test("auth, direct chats and STOMP deliveries", async (t) => {
   });
   assert.equal(foundText.status, 200);
   assert.equal(foundText.data[0].id, katePrivate.events[0].id);
+  const located = await api("/api/message/locate", {
+    method: "POST",
+    token: bobSession.data.accessToken,
+    body: { chatId, messageId: katePrivate.events[0].id },
+  });
+  assert.equal(located.status, 200);
+  assert.equal(located.data.number, 1);
 
   const kateInbox = await api("/api/chat/search", {
     method: "POST",
@@ -342,6 +349,7 @@ test("auth, direct chats and STOMP deliveries", async (t) => {
   assert.equal(kateEdited.events[0].id, messageId);
   assert.equal(kateEdited.events[0].message, "Привет, я исправил");
   assert.equal(kateEdited.events[0].isFrom, false);
+  assert.ok(kateEdited.events[0].editedAt);
 
   kateSocket.publish({
     destination: "/app/editMessage",
@@ -397,6 +405,41 @@ test("auth, direct chats and STOMP deliveries", async (t) => {
   assert.equal(kateReaction.events[0].reactions[0].emoji, "❤️");
   assert.equal(kateReaction.events[0].reactions[0].count, 1);
   assert.equal(kateReaction.events[0].reactions[0].mine, false);
+
+  const sam = await api("/api/auth/register", {
+    method: "POST",
+    form: formFields({
+      login: "sam",
+      password: "password1",
+      confirmPassword: "password1",
+    }),
+  });
+  assert.equal(sam.status, 201);
+  const samChat = await api("/api/chat/open", {
+    method: "POST",
+    token: bobSession.data.accessToken,
+    body: { login: "sam" },
+  });
+  assert.equal(samChat.status, 200);
+  const beforeForward = bobPrivate.events.length;
+  const kateBeforeForward = katePrivate.events.length;
+  bobSocket.publish({
+    destination: "/app/forward",
+    body: JSON.stringify({ messageId: freshId, toChatId: samChat.data.chatId }),
+  });
+  await waitUntil(() => bobPrivate.events.length === beforeForward + 1, "forward");
+  const forwarded = bobPrivate.events[bobPrivate.events.length - 1];
+  assert.equal(forwarded.chatId, samChat.data.chatId);
+  assert.equal(forwarded.message, "ещё раз");
+  assert.equal(forwarded.forwardedFrom, "bob");
+  assert.equal(forwarded.isFrom, true);
+  assert.equal(katePrivate.events.length, kateBeforeForward);
+  bobSocket.publish({
+    destination: "/app/forward",
+    body: JSON.stringify({ messageId: freshId, toChatId: chatId }),
+  });
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert.equal(bobPrivate.events.length, beforeForward + 1);
 
   const renamed = await api("/api/user/renameLogin", {
     method: "POST",

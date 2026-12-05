@@ -38,6 +38,14 @@ const Main = () => {
       return [];
     }
   });
+  const [muted, setMuted] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("mutedChats") || "[]");
+    } catch {
+      return [];
+    }
+  });
+  const [connected, setConnected] = useState(false);
   const activeChatIdRef = useRef(null);
   const tokenRef = useRef(token);
 
@@ -99,10 +107,24 @@ const Main = () => {
         )
       );
     });
+    const offEdited = webSocketService.on("edited", (message) => {
+      setChats((prev) =>
+        prev.map((chat) => {
+          if (chat.chatId !== message.chatId) return chat;
+          if (chat.lastMessageAt && message.createdAt && chat.lastMessageAt !== message.createdAt) return chat;
+          return { ...chat, lastMessage: message.message };
+        })
+      );
+    });
+    const offConnection = webSocketService.on("connection", (event) => {
+      setConnected(Boolean(event.online));
+    });
     return () => {
       offPresence();
       offPrivate();
       offRead();
+      offEdited();
+      offConnection();
       webSocketService.disconnect();
     };
   }, [token]);
@@ -117,8 +139,25 @@ const Main = () => {
     });
   };
 
+  const toggleMute = (chatId) => {
+    setMuted((prev) => {
+      const next = prev.includes(chatId) ? prev.filter((id) => id !== chatId) : [chatId, ...prev];
+      localStorage.setItem("mutedChats", JSON.stringify(next));
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    const count = chats.reduce((sum, chat) => {
+      if (muted.includes(chat.chatId)) return sum;
+      return sum + Number(chat.unreadCount || 0);
+    }, 0);
+    document.title = count > 0 ? `(${count}) Chat` : "Chat";
+  }, [chats, muted]);
+
   return (
     <div className="main" data-panel={panel}>
+      {connected ? null : <div className="link-down">Нет соединения. Отправить сообщение сейчас нельзя.</div>}
       <LeftBar
         chats={chats}
         activeChatId={activeChatId}
@@ -129,14 +168,19 @@ const Main = () => {
         loadingChats={loadingChats}
         presence={presence}
         pins={pins}
+        muted={muted}
       />
       <RightPart
         chat={active}
+        chats={chats}
         online={Boolean(peer.online)}
         lastSeenAt={peer.lastSeenAt || null}
         entryUnread={entryUnread}
         pinned={pins.includes(activeChatId)}
+        muted={muted.includes(activeChatId)}
         onTogglePin={() => activeChatId && togglePin(activeChatId)}
+        onToggleMute={() => activeChatId && toggleMute(activeChatId)}
+        connected={connected}
         isSent={isSent}
         setIsSent={setIsSent}
         messPage={messPage}

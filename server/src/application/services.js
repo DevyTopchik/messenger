@@ -19,7 +19,7 @@ export function createServices(db, config) {
     auth: createAuthService({ users, tokens, config }),
     user: createUserService({ users, config }),
     chat: createChatService({ users, chats, config }),
-    message: createMessageService({ chats, messages, config }),
+    message: createMessageService({ chats, messages, users, config }),
     realtime: createRealtimeService({ chats }),
   };
 }

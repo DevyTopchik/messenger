@@ -14,6 +14,13 @@ export function messageRoutes(services) {
   );
 
   router.post(
+    "/locate",
+    asyncHandler(async (req, res) => {
+      res.json(services.message.locate(req.user.id, req.body));
+    })
+  );
+
+  router.post(
     "/getMessage",
     asyncHandler(async (req, res) => {
       res.json(services.message.list(req.user.id, req.body));

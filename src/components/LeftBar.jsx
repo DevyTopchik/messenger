@@ -16,6 +16,7 @@ const LeftBar = ({
   fetchChatsCompApi,
   presence,
   pins = [],
+  muted = [],
 }) => {
   const { token } = useSession();
   const [inputChatname, setInputChatname] = useState("");
@@ -42,15 +43,7 @@ const LeftBar = ({
 
       if (isBottom && !loadingChats && !isLocked) {
         isLocked = true;
-
-        const prevScrollHeight = container.scrollHeight;
-        console.log(page);
         setPage((prev) => prev + 1);
-        container.scrollTop = prevScrollHeight;
-
-        setTimeout(() => {
-          isLocked = false;
-        }, 100);
       }
     };
 
@@ -59,6 +52,7 @@ const LeftBar = ({
   }, [loadingChats]);
 
   useEffect(() => {
+    if (page === 1) return;
     fetchChatsCompApi();
   }, [page]);
 
@@ -153,6 +147,7 @@ const LeftBar = ({
               chat={el}
               online={Boolean(presence[el.otherUserId]?.online)}
               pinned={pins.includes(el.chatId)}
+              muted={muted.includes(el.chatId)}
               enterDelay={Math.min(index, 10) * 48}
             />
           ))}

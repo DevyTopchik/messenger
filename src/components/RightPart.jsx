@@ -1,22 +1,42 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import "../assets/styles/RightPart.css";
 import Messages from "./Messages";
 import SendMessage from "./SendMessage";
 import TopBar from "./TopBar";
 import { fetchMessages } from "../api/messages";
 import { findMessages } from "../api/find_messages";
+import { locateMessage } from "../api/locate_message";
 import { markChatRead } from "../api/read_chat";
 import { webSocketService } from "../api/wsservice";
 import { useSession } from "../session/SessionContext";
 import { formatMessageTime } from "../utils/time";
 
+function formatPage(data) {
+  return (data || [])
+    .map((item) => ({ ...item, time: formatMessageTime(item.time) }))
+    .reverse();
+}
+
+function loadStars(chatId) {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(`stars:${chatId}`) || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 const RightPart = ({
   chat,
+  chats = [],
   online,
   lastSeenAt,
   entryUnread = 0,
   pinned,
+  muted,
   onTogglePin,
+  onToggleMute,
+  connected,
   isSent,
   setIsSent,
   setMessPage,
@@ -34,14 +54,24 @@ const RightPart = ({
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState([]);
+  const [searched, setSearched] = useState(false);
   const [highlightId, setHighlightId] = useState(null);
+  const [forwardDraft, setForwardDraft] = useState(null);
+  const [starsOpen, setStarsOpen] = useState(false);
+  const [stars, setStars] = useState([]);
+  const [scrollToken, setScrollToken] = useState(0);
+  const messPageRef = useRef(messPage);
 
   useEffect(() => {
     setReply(null);
     setSearchOpen(false);
     setQuery("");
     setHits([]);
+    setSearched(false);
     setHighlightId(null);
+    setForwardDraft(null);
+    setStarsOpen(false);
+    setStars(chat?.chatId ? loadStars(chat.chatId) : []);
   }, [chat?.chatId]);
 
   useEffect(() => {
@@ -53,7 +83,7 @@ const RightPart = ({
       if (token && chatId) markChatRead(token, chatId).catch(() => {});
     });
     const offEdited = webSocketService.on("edited", (updatedMessage) => {
-      setMessages((prev) => prev.map((msg) => (msg.id === updatedMessage.id ? updatedMessage : msg)));
+      setMessages((prev) => prev.map((msg) => (msg.id === updatedMessage.id ? { ...msg, ...updatedMessage } : msg)));
     });
     const offDeleted = webSocketService.on("deleted", ({ messageId }) => {
       setMessages((prev) => prev.filter((msg) => msg.id !== messageId));
@@ -77,51 +107,124 @@ const RightPart = ({
     };
   }, [chat?.chatId, token]);
 
-  const fetchMessagesCompApi = () => {
-    if (chat?.chatId) {
-      setLoadingMess(true);
-      fetchMessages(token, chat.chatId, messPage)
-        .then((data) => {
-          if (data.length) {
-            const formattedMessages = data
-              .map((obj) => ({
-                ...obj,
-                time: formatMessageTime(obj.time),
-              }))
-              .reverse();
-
-            setMessages((prev) =>
-              messPage === 1
-                ? formattedMessages
-                : [...formattedMessages, ...prev]
-            );
-          } else if (messPage === 1) {
-            setMessages([]);
-          }
-        })
-        .catch(console.error)
-        .finally(() => {
-          setSelectedMessagesIds([]);
-          setLoadingMess(false);
-          if (messPage === 1) markChatRead(token, chat.chatId).catch(() => {});
-        });
-    }
+  const replacePage = (number) => {
+    if (!chat?.chatId) return Promise.resolve();
+    setLoadingMess(true);
+    return fetchMessages(token, chat.chatId, number)
+      .then((data) => {
+        setMessages(formatPage(data));
+        messPageRef.current = number;
+        setMessPage(number);
+      })
+      .catch(console.error)
+      .finally(() => {
+        setSelectedMessagesIds([]);
+        setLoadingMess(false);
+        if (number === 1) markChatRead(token, chat.chatId).catch(() => {});
+      });
   };
 
   useEffect(() => {
-    if (isSent) {
-      setMessPage(1);
-      setTimeout(() => {
-        fetchMessagesCompApi();
-      }, 500);
-      setIsSent(false);
-    }
-  }, [isSent]);
+    if (!isSent || !chat?.chatId) return undefined;
+    let cancel = false;
+    fetchMessages(token, chat.chatId, 1)
+      .then((data) => {
+        if (cancel) return;
+        setMessages(formatPage(data));
+        messPageRef.current = 1;
+        setMessPage(1);
+        setScrollToken((value) => value + 1);
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (!cancel) setIsSent(false);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [isSent, chat?.chatId, token, setIsSent, setMessPage]);
 
   useEffect(() => {
-    fetchMessagesCompApi();
-    setMessPage(1);
-  }, [chat]);
+    if (!chat?.chatId) return undefined;
+    let cancel = false;
+    setLoadingMess(true);
+    fetchMessages(token, chat.chatId, 1)
+      .then((data) => {
+        if (!cancel) setMessages(formatPage(data));
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (cancel) return;
+        messPageRef.current = 1;
+        setMessPage(1);
+        setSelectedMessagesIds([]);
+        setLoadingMess(false);
+        markChatRead(token, chat.chatId).catch(() => {});
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [chat?.chatId, token, setMessPage]);
+
+  const loadOlder = async () => {
+    if (!chat?.chatId) return 0;
+    const next = messPageRef.current + 1;
+    const data = await fetchMessages(token, chat.chatId, next);
+    const formatted = formatPage(data);
+    if (!formatted.length) return 0;
+    setMessages((prev) => {
+      const seen = new Set(prev.map((item) => item.id));
+      return [...formatted.filter((item) => !seen.has(item.id)), ...prev];
+    });
+    messPageRef.current = next;
+    setMessPage(next);
+    return formatted.length;
+  };
+
+  const reveal = async (id) => {
+    setHighlightId(id);
+    const node = document.getElementById(`message-${id}`);
+    if (node) {
+      node.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    const located = await locateMessage(token, chat.chatId, id);
+    await replacePage(located.number);
+    setHighlightId(id);
+    requestAnimationFrame(() => {
+      document.getElementById(`message-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  };
+
+  const jumpLatest = () => {
+    replacePage(1).then(() => setScrollToken((value) => value + 1));
+  };
+
+  const editLast = () => {
+    const own = [...messages].reverse().find((item) => item.isFrom);
+    if (!own) return;
+    setSelectedMessagesIds([{ id: own.id, isFrom: true }]);
+    setIsEditMode(true);
+    reveal(own.id);
+  };
+
+  const toggleStar = (item) => {
+    setStars((prev) => {
+      const next = prev.some((star) => star.id === item.id)
+        ? prev.filter((star) => star.id !== item.id)
+        : [{ id: item.id, message: item.message }, ...prev];
+      localStorage.setItem(`stars:${chat.chatId}`, JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const sendForward = (targetId) => {
+    if (!forwardDraft) return;
+    webSocketService
+      .forward(forwardDraft.id, targetId)
+      .then(() => setForwardDraft(null))
+      .catch(() => {});
+  };
 
   if (!chat) {
     return (
@@ -148,15 +251,15 @@ const RightPart = ({
         : "не в сети";
 
   const focusHit = (hit) => {
-    setHighlightId(hit.id);
-    document.getElementById(`message-${hit.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    reveal(hit.id);
   };
+  const forwardTargets = chats.filter((item) => item.chatId !== chat.chatId);
 
   return (
-    <div className="main-part">
+    <div className="main-part" aria-busy={loadingMess}>
       <TopBar
         chatname={chat.otherUserLogin}
-        statusText={statusText}
+        statusText={connected ? statusText : "нет связи"}
         onBack={onBack}
         setIsDeleteMode={setIsDeleteMode}
         setIsEditMode={setIsEditMode}
@@ -164,19 +267,38 @@ const RightPart = ({
         isEditMode={isEditMode}
         selectedMessagesIds={selectedMessagesIds}
         searching={searchOpen}
-        onToggleSearch={() => setSearchOpen((prev) => !prev)}
+        onToggleSearch={() => {
+          setSearchOpen((prev) => !prev);
+          setStarsOpen(false);
+          setForwardDraft(null);
+        }}
         pinned={pinned}
         onTogglePin={onTogglePin}
+        muted={muted}
+        onToggleMute={onToggleMute}
+        starsOpen={starsOpen}
+        onToggleStars={() => {
+          setStarsOpen((prev) => !prev);
+          setSearchOpen(false);
+          setForwardDraft(null);
+        }}
       />
       {searchOpen ? (
         <form
           className="thread-search"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!query.trim()) return;
-            findMessages(token, chat.chatId, query.trim())
-              .then((data) => setHits(data || []))
-              .catch(() => setHits([]));
+            const needle = query.trim();
+            if (!needle) return;
+            findMessages(token, chat.chatId, needle)
+              .then((data) => {
+                setHits(data || []);
+                setSearched(true);
+              })
+              .catch(() => {
+                setHits([]);
+                setSearched(true);
+              });
           }}
         >
           <input
@@ -188,13 +310,46 @@ const RightPart = ({
           <button type="submit">Найти</button>
         </form>
       ) : null}
-      {hits.length ? (
+      {searchOpen && hits.length ? (
         <div className="search-hits">
           {hits.map((hit) => (
             <button key={hit.id} type="button" onClick={() => focusHit(hit)}>
               {hit.message}
             </button>
           ))}
+        </div>
+      ) : null}
+      {searchOpen && searched && !hits.length ? <p className="sheet-empty">Ничего не найдено</p> : null}
+      {starsOpen ? (
+        <div className="search-hits">
+          {stars.length ? (
+            stars.map((star) => (
+              <button key={star.id} type="button" onClick={() => reveal(star.id)}>
+                {star.message}
+              </button>
+            ))
+          ) : (
+            <p className="sheet-empty">В избранном пока пусто</p>
+          )}
+        </div>
+      ) : null}
+      {forwardDraft ? (
+        <div className="forward-sheet">
+          <div className="forward-head">
+            <span>Переслать</span>
+            <button type="button" onClick={() => setForwardDraft(null)} aria-label="Закрыть пересылку">
+              ×
+            </button>
+          </div>
+          {forwardTargets.length ? (
+            forwardTargets.map((target) => (
+              <button key={target.chatId} type="button" onClick={() => sendForward(target.chatId)}>
+                {target.otherUserLogin}
+              </button>
+            ))
+          ) : (
+            <p className="sheet-empty">Нет другого диалога</p>
+          )}
         </div>
       ) : null}
 
@@ -209,16 +364,19 @@ const RightPart = ({
         selectedMessagesIds={selectedMessagesIds}
         setSelectedMessagesIds={setSelectedMessagesIds}
         chat={chat}
-        setMessPage={setMessPage}
-        messPage={messPage}
-        fetchMessagesCompApi={fetchMessagesCompApi}
-        loadingMess={loadingMess}
         typing={typing}
         peerRead={Number(chat.peerLastReadMessageId || 0)}
         onReply={setReply}
         entryUnread={entryUnread}
-        highlight={query}
+        highlight={searchOpen ? query : ""}
         highlightId={highlightId}
+        onReveal={reveal}
+        onForward={setForwardDraft}
+        onToggleStar={toggleStar}
+        starredIds={stars.map((star) => star.id)}
+        onLoadOlder={loadOlder}
+        onJumpLatest={jumpLatest}
+        scrollToken={scrollToken}
       />
 
       <SendMessage
@@ -226,6 +384,8 @@ const RightPart = ({
         setIsSent={setIsSent}
         reply={reply}
         onClearReply={() => setReply(null)}
+        onEditLast={editLast}
+        connected={connected}
       />
     </div>
   );

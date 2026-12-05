@@ -23,11 +23,16 @@ const Message = ({
   grouped = false,
   highlight = "",
   highlighted = false,
+  onReveal,
+  onForward,
+  onToggleStar,
+  starred = false,
 }) => {
   const [newMessage, setNewMessage] = useState(message.message);
   const [isHover, setIsHover] = useState(false);
   const [isClicked, setIsClicked] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [toolsBelow, setToolsBelow] = useState(false);
 
   useEffect(() => {
     setIsClicked(false);
@@ -83,42 +88,53 @@ const Message = ({
   };
 
   const read = message.isFrom && Number(id) <= Number(peerRead || 0);
-
-  return (
-    <div
-      id={`message-${id}`}
-      className={`wrapper ${!message.isFrom ? "to-wr" : "from-wr"} ${grouped ? "grouped" : ""} ${toolsOpen ? "tools-open" : ""} ${highlighted ? "highlighted" : ""}`}
-      onMouseEnter={() => setIsHover(true)}
-      onMouseLeave={() => setIsHover(false)}
-    >
-      {message.isFrom && (isHover || isClicked) ? (
+  const pick = (
+    <span className="pick-slot">
+      {isHover || isClicked ? (
         <FaCheckCircle
-          style={{
-            width: 30,
-            height: 30,
-          }}
-          color={!isClicked ? `white` : "pink"}
+          className={isClicked ? "pick on" : "pick"}
           onClick={() => {
             setSelectedMessagesIds((prevIds) => {
-              if (isClicked) {
-                return prevIds.filter((id_a) => id_a.id !== id);
-              } else {
-                return [...prevIds, { id: id, isFrom: message.isFrom }];
-              }
+              if (isClicked) return prevIds.filter((id_a) => id_a.id !== id);
+              return [...prevIds, { id, isFrom: message.isFrom }];
             });
             setIsClicked(!isClicked);
           }}
         />
-      ) : (
-        ""
-      )}
+      ) : null}
+    </span>
+  );
+
+  return (
+    <div
+      id={`message-${id}`}
+      className={`wrapper ${!message.isFrom ? "to-wr" : "from-wr"} ${grouped ? "grouped" : ""} ${toolsOpen ? "tools-open" : ""} ${highlighted ? "highlighted" : ""} ${toolsBelow ? "tools-below" : ""}`}
+      onMouseEnter={(event) => {
+        setIsHover(true);
+        setToolsBelow(event.currentTarget.getBoundingClientRect().top < 120);
+      }}
+      onMouseLeave={() => setIsHover(false)}
+    >
+      {message.isFrom ? pick : null}
 
       <div
         className={`message-block ${!message.isFrom ? "to" : "from"}`}
-        onClick={() => setToolsOpen((open) => !open)}
+        onClick={(event) => {
+          if (event.target.closest("a, button, input")) return;
+          setToolsOpen((open) => !open);
+        }}
       >
+        {message.forwardedFrom ? <div className="forwarded">переслано от {message.forwardedFrom}</div> : null}
         {message.reply ? (
-          <div className={`quote ${message.reply.gone ? "gone" : ""}`}>{message.reply.message}</div>
+          <button
+            type="button"
+            className={`quote ${message.reply.gone ? "gone" : ""}`}
+            onClick={() => {
+              if (!message.reply.gone) onReveal?.(message.reply.id);
+            }}
+          >
+            {message.reply.message}
+          </button>
         ) : null}
         {isEditMode && editIndex === id ? (
           <div className="input-block">
@@ -137,6 +153,7 @@ const Message = ({
         )}
         <p>
           <span>{message.time}</span>
+          {message.editedAt ? <span>изменено</span> : null}
           {message.isFrom ? (
             <span className={`ticks ${read ? "read" : ""}`} aria-label={read ? "Прочитано" : "Отправлено"}>
               {read ? "✓✓" : "✓"}
@@ -150,7 +167,10 @@ const Message = ({
                 key={item.emoji}
                 type="button"
                 className={item.mine ? "reaction mine" : "reaction"}
-                onClick={() => webSocketService.react(id, item.emoji).catch(() => {})}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  webSocketService.react(id, item.emoji).catch(() => {});
+                }}
               >
                 {item.emoji} {item.count}
               </button>
@@ -169,6 +189,26 @@ const Message = ({
           }}
         >
           Ответить
+        </button>
+        <button
+          type="button"
+          className="reply-action"
+          onClick={() => {
+            onForward?.({ id, message: message.message });
+            setToolsOpen(false);
+          }}
+        >
+          Переслать
+        </button>
+        <button
+          type="button"
+          className="reply-action"
+          onClick={() => {
+            onToggleStar?.({ id, message: message.message });
+            setToolsOpen(false);
+          }}
+        >
+          {starred ? "В избранном" : "В избранное"}
         </button>
         <button
           type="button"
@@ -195,27 +235,7 @@ const Message = ({
         ))}
       </div>
 
-      {!message.isFrom && (isHover || isClicked) ? (
-        <FaCheckCircle
-          style={{
-            width: 30,
-            height: 30,
-          }}
-          color={!isClicked ? `white` : "pink"}
-          onClick={() => {
-            setSelectedMessagesIds((prevIds) => {
-              if (isClicked) {
-                return prevIds.filter((id_a) => id_a.id !== id);
-              } else {
-                return [...prevIds, { id: id, isFrom: message.isFrom }];
-              }
-            });
-            setIsClicked(!isClicked);
-          }}
-        />
-      ) : (
-        ""
-      )}
+      {!message.isFrom ? pick : null}
     </div>
   );
 };
