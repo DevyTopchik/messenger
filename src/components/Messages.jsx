@@ -118,6 +118,25 @@ const Messages = ({
   }, [isEditMode]);
 
   useEffect(() => {
+    if (isEditMode && selectedMessagesIds.length === 1) {
+      setEditIndex(selectedMessagesIds[0].id);
+    }
+  }, [isEditMode, selectedMessagesIds]);
+
+  const scrolledHighlight = useRef(null);
+  useEffect(() => {
+    if (!highlightId) {
+      scrolledHighlight.current = null;
+      return;
+    }
+    if (scrolledHighlight.current === highlightId) return;
+    const node = document.getElementById(`message-${highlightId}`);
+    if (!node) return;
+    node.scrollIntoView({ behavior: "smooth", block: "center" });
+    scrolledHighlight.current = highlightId;
+  }, [highlightId, messages]);
+
+  useEffect(() => {
     if (!scrollToken) return;
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [scrollToken, messages]);
