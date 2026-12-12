@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { FaCheckCircle } from "react-icons/fa";
 import { MdModeEdit } from "react-icons/md";
 import "../assets/styles/Message.css";
@@ -33,9 +33,11 @@ const Message = ({
   const [isClicked, setIsClicked] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [toolsBelow, setToolsBelow] = useState(false);
+  const picked = useRef(false);
 
   useEffect(() => {
     setIsClicked(false);
+    picked.current = false;
   }, [chat]);
 
   useEffect(() => {
@@ -43,10 +45,9 @@ const Message = ({
   }, [message]);
 
   useEffect(() => {
-    if (!isClicked) {
-      setIsEditMode(false);
-    }
-  }, [isClicked]);
+    if (isClicked) picked.current = true;
+    else if (picked.current && editIndex === id) setIsEditMode(false);
+  }, [isClicked, editIndex, id, setIsEditMode]);
 
   useEffect(() => {
     if (isDeleteMode && selectedMessagesIds.length > 0) {
@@ -144,7 +145,12 @@ const Message = ({
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
             />
-            <MdModeEdit onClick={handleEdit} />
+            <MdModeEdit
+              onClick={(event) => {
+                event.stopPropagation();
+                handleEdit();
+              }}
+            />
           </div>
         ) : (
           <h3>

@@ -45,7 +45,7 @@ const Main = () => {
       return [];
     }
   });
-  const [connected, setConnected] = useState(false);
+  const [connected, setConnected] = useState(true);
   const activeChatIdRef = useRef(null);
   const tokenRef = useRef(token);
 
@@ -139,6 +139,20 @@ const Main = () => {
     });
   };
 
+  const patchPreview = (chatId, lastMessage, lastMessageAt) => {
+    setChats((prev) =>
+      prev.map((chat) =>
+        chat.chatId === chatId
+          ? {
+              ...chat,
+              lastMessage: lastMessage || "",
+              lastMessageAt: lastMessageAt || chat.lastMessageAt,
+            }
+          : chat
+      )
+    );
+  };
+
   const toggleMute = (chatId) => {
     setMuted((prev) => {
       const next = prev.includes(chatId) ? prev.filter((id) => id !== chatId) : [chatId, ...prev];
@@ -180,6 +194,7 @@ const Main = () => {
         muted={muted.includes(activeChatId)}
         onTogglePin={() => activeChatId && togglePin(activeChatId)}
         onToggleMute={() => activeChatId && toggleMute(activeChatId)}
+        onPreview={patchPreview}
         connected={connected}
         isSent={isSent}
         setIsSent={setIsSent}

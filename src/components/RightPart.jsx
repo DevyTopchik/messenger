@@ -36,6 +36,7 @@ const RightPart = ({
   muted,
   onTogglePin,
   onToggleMute,
+  onPreview,
   connected,
   isSent,
   setIsSent,
@@ -60,10 +61,17 @@ const RightPart = ({
   const [starsOpen, setStarsOpen] = useState(false);
   const [stars, setStars] = useState([]);
   const [scrollToken, setScrollToken] = useState(0);
+  const [notice, setNotice] = useState("");
   const messPageRef = useRef(messPage);
+  const historyEpoch = useRef(0);
+  const onPreviewRef = useRef(onPreview);
+  onPreviewRef.current = onPreview;
 
   useEffect(() => {
     setReply(null);
+    setIsEditMode(false);
+    setIsDeleteMode(false);
+    setSelectedMessagesIds([]);
     setSearchOpen(false);
     setQuery("");
     setHits([]);
@@ -71,6 +79,7 @@ const RightPart = ({
     setHighlightId(null);
     setForwardDraft(null);
     setStarsOpen(false);
+    setNotice("");
     setStars(chat?.chatId ? loadStars(chat.chatId) : []);
   }, [chat?.chatId]);
 
@@ -83,10 +92,22 @@ const RightPart = ({
       if (token && chatId) markChatRead(token, chatId).catch(() => {});
     });
     const offEdited = webSocketService.on("edited", (updatedMessage) => {
-      setMessages((prev) => prev.map((msg) => (msg.id === updatedMessage.id ? { ...msg, ...updatedMessage } : msg)));
+      setMessages((prev) => {
+        if (prev[prev.length - 1]?.id === updatedMessage.id) {
+          onPreviewRef.current?.(updatedMessage.chatId, updatedMessage.message, updatedMessage.createdAt);
+        }
+        return prev.map((msg) => (msg.id === updatedMessage.id ? { ...msg, ...updatedMessage } : msg));
+      });
     });
     const offDeleted = webSocketService.on("deleted", ({ messageId }) => {
-      setMessages((prev) => prev.filter((msg) => msg.id !== messageId));
+      setMessages((prev) => {
+        const next = prev.filter((msg) => msg.id !== messageId);
+        if (prev[prev.length - 1]?.id === messageId) {
+          const last = next[next.length - 1];
+          onPreviewRef.current?.(chatId, last?.message || "", last?.createdAt || null);
+        }
+        return next;
+      });
     });
     const offTyping = webSocketService.on("typing", (event) => {
       if (event.chatId !== chatId) return;
@@ -108,68 +129,76 @@ const RightPart = ({
   }, [chat?.chatId, token]);
 
   const replacePage = (number) => {
-    if (!chat?.chatId) return Promise.resolve();
+    if (!chat?.chatId) return Promise.resolve(false);
+    const epoch = ++historyEpoch.current;
+    const chatId = chat.chatId;
     setLoadingMess(true);
-    return fetchMessages(token, chat.chatId, number)
+    return fetchMessages(token, chatId, number)
       .then((data) => {
+        if (historyEpoch.current !== epoch) return false;
         setMessages(formatPage(data));
         messPageRef.current = number;
         setMessPage(number);
+        return true;
       })
-      .catch(console.error)
+      .catch((error) => {
+        console.error(error);
+        return false;
+      })
       .finally(() => {
+        if (historyEpoch.current !== epoch) return;
         setSelectedMessagesIds([]);
         setLoadingMess(false);
-        if (number === 1) markChatRead(token, chat.chatId).catch(() => {});
+        if (number === 1) markChatRead(token, chatId).catch(() => {});
       });
   };
 
   useEffect(() => {
     if (!isSent || !chat?.chatId) return undefined;
-    let cancel = false;
-    fetchMessages(token, chat.chatId, 1)
+    const epoch = ++historyEpoch.current;
+    const chatId = chat.chatId;
+    fetchMessages(token, chatId, 1)
       .then((data) => {
-        if (cancel) return;
+        if (historyEpoch.current !== epoch) return;
         setMessages(formatPage(data));
         messPageRef.current = 1;
         setMessPage(1);
         setScrollToken((value) => value + 1);
       })
       .catch(console.error)
-      .finally(() => {
-        if (!cancel) setIsSent(false);
-      });
-    return () => {
-      cancel = true;
-    };
+      .finally(() => setIsSent(false));
+    return undefined;
   }, [isSent, chat?.chatId, token, setIsSent, setMessPage]);
 
   useEffect(() => {
     if (!chat?.chatId) return undefined;
-    let cancel = false;
+    const epoch = ++historyEpoch.current;
+    const chatId = chat.chatId;
+    setMessages([]);
     setLoadingMess(true);
-    fetchMessages(token, chat.chatId, 1)
+    fetchMessages(token, chatId, 1)
       .then((data) => {
-        if (!cancel) setMessages(formatPage(data));
+        if (historyEpoch.current !== epoch) return;
+        setMessages(formatPage(data));
+        messPageRef.current = 1;
+        setMessPage(1);
       })
       .catch(console.error)
       .finally(() => {
-        if (cancel) return;
-        messPageRef.current = 1;
-        setMessPage(1);
+        if (historyEpoch.current !== epoch) return;
         setSelectedMessagesIds([]);
         setLoadingMess(false);
-        markChatRead(token, chat.chatId).catch(() => {});
+        markChatRead(token, chatId).catch(() => {});
       });
-    return () => {
-      cancel = true;
-    };
+    return undefined;
   }, [chat?.chatId, token, setMessPage]);
 
   const loadOlder = async () => {
     if (!chat?.chatId) return 0;
+    const epoch = historyEpoch.current;
     const next = messPageRef.current + 1;
     const data = await fetchMessages(token, chat.chatId, next);
+    if (historyEpoch.current !== epoch) return 0;
     const formatted = formatPage(data);
     if (!formatted.length) return 0;
     setMessages((prev) => {
@@ -182,21 +211,21 @@ const RightPart = ({
   };
 
   const reveal = async (id) => {
+    setNotice("");
     setHighlightId(id);
-    const node = document.getElementById(`message-${id}`);
-    if (node) {
-      node.scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
+    if (document.getElementById(`message-${id}`)) return;
+    try {
+      const located = await locateMessage(token, chat.chatId, id);
+      const shown = await replacePage(located.number);
+      if (shown) setHighlightId(id);
+    } catch {
+      setHighlightId(null);
+      setNotice("Сообщение уже недоступно");
     }
-    const located = await locateMessage(token, chat.chatId, id);
-    await replacePage(located.number);
-    setHighlightId(id);
-    requestAnimationFrame(() => {
-      document.getElementById(`message-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-    });
   };
 
   const jumpLatest = () => {
+    setHighlightId(null);
     replacePage(1).then(() => setScrollToken((value) => value + 1));
   };
 
@@ -220,10 +249,11 @@ const RightPart = ({
 
   const sendForward = (targetId) => {
     if (!forwardDraft) return;
+    setNotice("");
     webSocketService
       .forward(forwardDraft.id, targetId)
       .then(() => setForwardDraft(null))
-      .catch(() => {});
+      .catch(() => setNotice("Не удалось переслать"));
   };
 
   if (!chat) {
@@ -320,6 +350,7 @@ const RightPart = ({
         </div>
       ) : null}
       {searchOpen && searched && !hits.length ? <p className="sheet-empty">Ничего не найдено</p> : null}
+      {notice ? <p className="sheet-empty">{notice}</p> : null}
       {starsOpen ? (
         <div className="search-hits">
           {stars.length ? (
